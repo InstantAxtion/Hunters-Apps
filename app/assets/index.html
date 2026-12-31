@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0e16">
+  <meta name="theme-color" content="#101116">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-src 'none'">
-  <title>Hunters All in One App</title>
+  <title>Hunters Everything App</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="icons.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
   <header><div class="wrap bar">
-    <button class="brand" data-page="apps" aria-label="Hunters All in One App home">
+    <button class="brand" data-page="apps" aria-label="Hunters Everything App home">
       <i id="brand-mark"></i>
-      <span>Hunters <small>All in One App</small></span>
+      <span>Hunters <small>Everything App</small></span>
     </button>
     <nav aria-label="Main">
       <button data-page="apps" aria-current="page"><i data-icon="apps"></i>Apps</button>
@@ -28,7 +28,7 @@
     <section id="hero" aria-label="Featured apps">
       <div class="landscape"></div>
       <div class="feature">
-        <div class="eyebrow"><i data-icon="star"></i>Featured app<span id="featured-platforms"></span></div>
+        <div class="eyebrow">Featured<span id="featured-platforms"></span></div>
         <div id="featured" aria-live="polite"></div>
       </div>
       <div class="pager">
@@ -40,7 +40,7 @@
       <div class="section-head">
         <h2>All apps <span id="count"></span></h2>
         <div class="filters">
-          <label class="search"><i data-icon="search"></i><input aria-label="Search apps" type="search" placeholder="Search apps…" autocomplete="off"></label>
+          <label class="search"><i data-icon="search"></i><input aria-label="Search apps" type="search" placeholder="Search apps" autocomplete="off"></label>
           <label class="sort" title="Sort apps"><i data-icon="sort"></i><select id="sort" aria-label="Sort apps"><option value="default">Default order</option><option value="name">Name A–Z</option><option value="size">Smallest first</option></select></label>
         </div>
       </div>

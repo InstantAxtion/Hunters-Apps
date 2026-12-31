@@ -18,7 +18,7 @@ class GitHub {
     private static final String PUBLIC = "https://raw.githubusercontent.com/InstantAxtion/";
     private static final String BINARY = "application/octet-stream";
     // One client per manual check. Stop querying the API once it refuses a request.
-    private ApiUnavailable blocked;
+    private volatile ApiUnavailable blocked;
 
     static class Problem extends IOException {
         Problem(String message) { super(message); }

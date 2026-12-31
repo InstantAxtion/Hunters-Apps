@@ -8,10 +8,10 @@ enum App {
     BILLS("bills", "WIMPD", "com.instantaxtion.wimpd", "WIMPD",
             "downloads/WIMPD.apk", "main", "41fee65fbb677e3e78a847327d17e536c1a1b700",
             "e87bc88d37921f080e412915d2fffa4c03850e54905c2f0a447f77eac66e2b9d"),
+    HUNTERS("hunters", "Hunters Everything App", "com.instantaxtion.hunters", "Hunters-Apps",
+            "downloads/Hunters-Everything-App.apk", "main", null, null),
     VAULT("vault", "Account Security", "com.accountvault.app", "Account-information-saver",
-            "Hunters-Account-Security-System-Android.apk", null, null, null),
-    HUNTERS("hunters", "Hunters All in One App", "com.instantaxtion.hunters", "Hunters-Apps",
-            "downloads/Hunters-All-in-One-App.apk", "main", null, null);
+            "Hunters-Account-Security-System-Android.apk", null, null, null);
 
     final String id, label, pkg, repo, path, branch, bundledBlob, certificate;
 

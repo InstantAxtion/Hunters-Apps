@@ -29,7 +29,7 @@ public final class MainActivity extends Activity {
         library = Library.get(this);
         if (saved != null && saved.containsKey("pending")) pending = App.find(saved.getString("pending"));
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(9,13,20));
+        web.setBackgroundColor(Color.rgb(16,17,22));
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setJavaScriptEnabled(true);
@@ -93,7 +93,7 @@ public final class MainActivity extends Activity {
             try {
                 startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + getPackageName())), 42);
-            } catch (RuntimeException e) { pending = null; message("Allow Hunters All in One App to install apps in Settings."); }
+            } catch (RuntimeException e) { pending = null; message("Allow Hunters Everything App to install apps in Settings."); }
         });
     }
 

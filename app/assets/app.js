@@ -8,21 +8,21 @@ const platforms = {
 const catalog = {
   player: {
     name: 'Drift Player', category: 'Media', platforms: ['android'],
-    summary: 'Play videos with picture-in-picture, background audio, and saved progress.',
-    feature: 'Watch your videos in picture-in-picture or keep listening with the screen off.',
+    summary: 'Float a video over other apps and save your place.',
+    feature: 'Play videos over other apps or keep listening with your screen off.',
     file: 'DriftPlayer.apk', version: '2.11', size: 5209359
   },
   bills: {
     name: 'WIMPD', category: 'Finance', platforms: ['android'],
-    summary: 'Track recurring bills, mark payments as paid, and get due date reminders.',
-    feature: 'Stay ahead of monthly bills with offline payment tracking and timely reminders.',
+    summary: 'Track bills and get reminders before they’re due.',
+    feature: 'See what’s due this month and mark bills paid, even offline.',
     file: 'WIMPD.apk', version: '1.3.0', size: 291818
   },
   vault: {
     name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters All in One App', category: 'App library', platforms: ['android'], file: 'Hunters-All-in-One-App.apk', version: '1.0.9' }
+  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.1.0' }
 };
 const bundled = ['player','bills'];
 const phone = window.Hunters;
@@ -82,7 +82,7 @@ function availability(a) {
 }
 function drawHero() {
   const id = ordered(bundled)[slide], a = app(id);
-  $('#hero').classList.toggle('purple', id === 'bills');
+  $('#hero').classList.toggle('sunset', id === 'bills');
   $('#featured-platforms').innerHTML = availability(a);
   $('#featured').innerHTML = `<h1>${a.name}</h1><p>${a.feature}</p><div class="row">${action(id,true)}${meta(a)}</div>`;
 }
@@ -111,14 +111,14 @@ function drawUpdates() {
   const result = count ? count + (count === 1 ? ' update available' : ' updates available') :
     incomplete ? 'Some apps could not be checked' :
     state.checked ? 'No updates found' : 'Ready to check for updates';
-  const status = !phone ? 'Install Hunters All in One App on Android to check for updates.' :
+  const status = !phone ? 'Install Hunters Everything App on Android to check for updates.' :
     state.checking ? 'Checking for new releases…' :
     result + (state.checked ? ' · Last check ' + new Date(state.checked).toLocaleString() : '');
   $('#updates').innerHTML = `<h2>Updates</h2>
-    <div class="panel"><div class="line"><div><h3>${phone ? 'Manual updates' : 'Hunters All in One App for Android'}</h3>
+    <div class="panel"><div class="line"><div><h3>${phone ? 'Manual updates' : 'Hunters Everything App for Android'}</h3>
       <p>${status}</p></div>${!phone ? action('hunters', true) :
       '<button class="primary" id="check" '+(state.checking?'disabled':'')+'>Check now</button>'}</div>
-      ${phone ? '<p>Check now downloads changed APKs for verification. Tap Update to install each one.</p>' : ''}
+      ${phone ? '<p>Hunters downloads and verifies new versions. Tap Update to install one.</p>' : ''}
     </div><div class="panel">${all.map(id => {
       const a = app(id);
       const detail = a.timerOnly ? timerStatus :
@@ -150,7 +150,7 @@ function showDialog(title, body) {
   if (!dialog.open) dialog.showModal();
 }
 function settings() {
-  showDialog('Settings', `<div class="row"><h3>Hunters All in One App</h3>${meta(app('hunters'))}</div>
+  showDialog('Settings', `<div class="row"><h3>Hunters Everything App</h3>${meta(app('hunters'))}</div>
     ${phone ? '<p>Use Updates → Check now to check this app and the catalog. No background checks run.</p>' : action('hunters',true)}`);
 }
 function showMessage(t) {

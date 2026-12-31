@@ -50,12 +50,12 @@ if [[ ! -f "$keys/hunters.p12" ]]; then
         -storepass:file "$keys/signing.pass" -keypass:file "$keys/signing.pass"
 fi
 "$tools/apksigner" sign --ks "$keys/hunters.p12" --ks-pass "file:$keys/signing.pass" \
-    --ks-key-alias hunters --out "$work/Hunters-All-in-One-App.apk" "$work/aligned.apk"
-"$tools/apksigner" verify --print-certs "$work/Hunters-All-in-One-App.apk" | tee "$work/certificate.txt"
+    --ks-key-alias hunters --out "$work/Hunters-Everything-App.apk" "$work/aligned.apk"
+"$tools/apksigner" verify --print-certs "$work/Hunters-Everything-App.apk" | tee "$work/certificate.txt"
 if [[ ${1:-} != --dev ]]; then
     grep -q 'certificate SHA-256 digest: f607f9fd2bac7f3c3083471b7eddd863da3c45c29cb32052ae9398c31b8db705' "$work/certificate.txt" ||
         { echo 'Unexpected release signing certificate' >&2; exit 1; }
 fi
-"$tools/zipalign" -c -P 16 4 "$work/Hunters-All-in-One-App.apk"
-cp "$work/Hunters-All-in-One-App.apk" build/Hunters-All-in-One-App.apk
-sha256sum build/Hunters-All-in-One-App.apk
+"$tools/zipalign" -c -P 16 4 "$work/Hunters-Everything-App.apk"
+cp "$work/Hunters-Everything-App.apk" build/Hunters-Everything-App.apk
+sha256sum build/Hunters-Everything-App.apk

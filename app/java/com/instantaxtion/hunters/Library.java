@@ -30,7 +30,9 @@ final class Library {
     private final EnumMap<App,String> issues = new EnumMap<>(App.class);
     volatile String snapshot = "{\"apps\":{}}";
     volatile Runnable listener;
-    private boolean checking;
+    // Only the serial executor touches the cache, installer and UI snapshot.
+    private final EnumMap<App,PackageInfo> checkedFiles = new EnumMap<>(App.class);
+    private int pendingChecks;
     private static final int LEGACY_JOB = 982;
     // Recognized for opening only. This package is never an install or update target.
     private static final String DRIFT_TIMER = "app.drift.player";
@@ -128,9 +130,15 @@ final class Library {
         return cached(a).exists() ? inspect(a, cached(a)) : null;
     }
 
+    private PackageInfo forDisplay(App a) throws Exception {
+        if (pendingChecks == 0 && !checkedFiles.containsKey(a)) return available(a);
+        if (!checkedFiles.containsKey(a)) checkedFiles.put(a, available(a));
+        return checkedFiles.get(a);
+    }
+
     // A saved release URL alone does not prove the corresponding APK is still on disk.
     private PackageInfo verifiedCache(App a) {
-        try { return available(a); }
+        try { return forDisplay(a); }
         catch (Exception invalidCache) { return null; }
     }
 
@@ -145,6 +153,7 @@ final class Library {
         PackageInfo previous = verifiedCache(a);
         if (code(incoming) < code(previous)) return;
         if (!tmp.renameTo(cached(a))) throw new GitHub.Problem("Could not save download.");
+        if (pendingChecks > 0) checkedFiles.put(a, incoming);
         prefs.edit().putString(a.id, key).putLong("code." + a.id, code(incoming)).apply();
     }
 
@@ -159,7 +168,7 @@ final class Library {
                 if (timerOnly) item.put("timerOnly", true).put("update", false);
                 try {
                     // A cached Player APK belongs to a different edition, even when newer.
-                    PackageInfo next = timerOnly ? null : available(a);
+                    PackageInfo next = timerOnly ? null : forDisplay(a);
                     item.put("downloadable", next != null);
                     if (next != null && code(next) > code(current)) {
                         item.put("version", next.versionName).put("size", cached(a).length());
@@ -177,7 +186,7 @@ final class Library {
                 apps.put(a.id, item);
             }
             snapshot = new JSONObject().put("apps", apps)
-                    .put("checking", checking).put("checked", prefs.getLong("checked",0)).toString();
+                    .put("checking", pendingChecks > 0).put("checked", prefs.getLong("checked",0)).toString();
             Runnable r = listener;
             if (r != null) r.run();
         } catch (org.json.JSONException e) { throw new IllegalStateException(e); }
@@ -203,28 +212,46 @@ final class Library {
     }
 
     void checkForUpdates() {
-        checking = true;
-        publish();
+        if (pendingChecks != 0) return;
+        GitHub github = new GitHub();
+        ExecutorService downloads = Executors.newFixedThreadPool(3);
+        issues.clear();
         try {
-            GitHub github = new GitHub();
             for (App a : App.values()) {
-                issues.remove(a);
                 if (a == App.PLAYER && isTimer(installed(a))) continue;
-                File tmp = temp(a);
-                try {
-                    String key = github.fetch(a, cachedKey(a), tmp);
-                    if (key != null) {
-                        accept(a, tmp, key);
-                        publish();
-                    }
-                } catch (GitHub.Problem e) { issues.put(a, e.getMessage()); }
-                catch (Exception e) { issues.put(a, "Check failed. Try again when online."); }
-                finally { tmp.delete(); }
+                pendingChecks++;
+                String previous = cachedKey(a);
+                downloads.execute(() -> fetch(github, a, previous));
             }
-            prefs.edit().putLong("checked", System.currentTimeMillis()).apply();
-        } finally {
-            checking = false;
             publish();
+        } finally {
+            // Let submitted downloads finish without keeping any background workers alive.
+            downloads.shutdown();
+        }
+    }
+
+    private void fetch(GitHub github, App app, String previous) {
+        try {
+            String key = github.fetch(app, previous, temp(app));
+            io.execute(() -> complete(app, key, null));
+        } catch (Exception e) {
+            io.execute(() -> complete(app, null, e));
+        }
+    }
+
+    private void complete(App app, String key, Exception failure) {
+        try {
+            if (failure != null) throw failure;
+            if (key != null) accept(app, temp(app), key);
+        } catch (GitHub.Problem e) { issues.put(app, e.getMessage()); }
+        catch (Exception e) { issues.put(app, "Check failed. Try again when online."); }
+        finally {
+            temp(app).delete();
+            if (--pendingChecks == 0) {
+                prefs.edit().putLong("checked", System.currentTimeMillis()).apply();
+            }
+            publish();
+            if (pendingChecks == 0) checkedFiles.clear();
         }
     }
 }

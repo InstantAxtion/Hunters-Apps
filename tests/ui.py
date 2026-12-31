@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import serve
 
-serve.APK = serve.ROOT / "build/Hunters-All-in-One-App.apk"
+serve.APK = serve.ROOT / "build/Hunters-Everything-App.apk"
 server = serve.ThreadingHTTPServer(("127.0.0.1", 0), serve.Catalog)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f"http://127.0.0.1:{server.server_port}/"
@@ -46,17 +46,17 @@ with sync_playwright() as p:
         assert page.locator("article").count() == 0
         page.get_by_text("Clear search").click()
         if width == 390:
-            for name in ("Drift Player", "WIMPD", "Hunters All in One App"):
-                if name == "Hunters All in One App":
+            for name in ("Drift Player", "WIMPD", "Hunters Everything App"):
+                if name == "Hunters Everything App":
                     page.get_by_text("Updates", exact=True).click()
                 with page.expect_download() as download:
                     page.get_by_role("button", name=f"Download {name}").first.click()
                 data = download.value.path().read_bytes()
                 filename = download.value.suggested_filename
-                if name == "Hunters All in One App":
-                    assert filename == "Hunters-All-in-One-App.apk"
+                if name == "Hunters Everything App":
+                    assert filename == "Hunters-Everything-App.apk"
                 with ZipFile(serve.APK) as z:
-                    target = serve.APK.read_bytes() if name == "Hunters All in One App" else z.read(f"assets/downloads/{filename}")
+                    target = serve.APK.read_bytes() if name == "Hunters Everything App" else z.read(f"assets/downloads/{filename}")
                 assert data == target
                 print("Verified download", filename, hashlib.sha256(data).hexdigest())
         page.close()
@@ -65,8 +65,8 @@ with sync_playwright() as p:
     page.add_init_script("""window.checks = 0; window.Hunters = {
         state: () => JSON.stringify({apps:{
             player:{installed:'2.10'}, bills:{installed:'1.0.0', update:true},
-            hunters:{installed:'1.0.8',update:true,version:'1.0.9'},
-            vault: window.checks ? {downloadable:true,version:'1.0.99',size:8650000} : {installed:'1.0.0',downloadable:false}
+            hunters:{installed:'1.0.9',update:true,version:'1.1.0'},
+            vault: window.checks ? {downloadable:true,version:'1.1.99',size:8650000} : {installed:'1.0.0',downloadable:false}
         }}),
         select: id => window.selected=id, check: () => { window.checks++; refresh(); }
     }""")
@@ -78,13 +78,13 @@ with sync_playwright() as p:
     assert "Account Security" not in page.locator("#cards").inner_text()
     page.locator("nav button").last.click()
     assert "Account Security" not in page.locator("#updates").inner_text()
-    assert "v1.0.8 → v1.0.9" in page.locator("#updates").inner_text()
+    assert "v1.0.9 → v1.1.0" in page.locator("#updates").inner_text()
     assert "Connect GitHub" not in page.locator("body").inner_text()
     assert page.locator("#updates .platform").all_inner_texts() == ["Android"] * 3
     assert page.evaluate("window.checks") == 0
     page.get_by_role("button", name="Check now", exact=True).click()
     assert page.evaluate("window.checks") == 1
-    manager = "Hunters All in One App"
+    manager = "Hunters Everything App"
     update_names = page.locator("#updates .title h3")
     assert update_names.all_inner_texts() == [manager, "WIMPD", "Drift Player", "Account Security"]
     page.get_by_label("Download Account Security").click()
@@ -105,7 +105,7 @@ with sync_playwright() as p:
     assert cards.all_inner_texts() == ["WIMPD", "Drift Player", "Account Security"]
     page.get_by_label("Search apps").fill("")
     page.locator("nav button").last.click()
-    for name, key in (("WIMPD","bills"),("Hunters All in One App","hunters")):
+    for name, key in (("WIMPD","bills"),("Hunters Everything App","hunters")):
         page.get_by_role("button", name="Update " + name, exact=True).click()
         assert page.evaluate("window.selected") == key
     page.get_by_label("Settings").click()
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     # Model a fresh Android snapshot after WIMPD updates and Drift Player is removed.
     page.evaluate("""() => {
         window.Hunters.state = () => JSON.stringify({apps:{
-            hunters:{installed:'1.0.9'}, bills:{installed:'1.1.0'},
+            hunters:{installed:'1.1.0'}, bills:{installed:'1.1.0'},
             vault:{version:'1.1', installed:'1.0', downloadable:true, update:true}
         }});
         refresh();
@@ -134,7 +134,7 @@ with sync_playwright() as p:
     page.evaluate("""() => {
         window.player = {installed:'1.0', version:'1.0', timerOnly:true, downloadable:false, update:false};
         window.Hunters.state = () => JSON.stringify({apps:{
-            player:window.player, hunters:{installed:'1.0.9'}
+            player:window.player, hunters:{installed:'1.1.0'}
         }});
         refresh();
     }""")
@@ -168,7 +168,7 @@ with sync_playwright() as p:
         window.apps = {
             player:{installed:'2.10',version:'2.11',update:true},
             bills:{installed:'1.2.1',version:'1.3.0',update:true},
-            hunters:{installed:'1.0.9'}
+            hunters:{installed:'1.1.0'}
         };
         window.Hunters.state = () => JSON.stringify({apps:window.apps, checked:Date.now()});
         refresh();

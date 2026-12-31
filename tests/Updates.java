@@ -24,7 +24,7 @@ public class Updates {
                 case PLAYER -> "DriftPlayer.apk";
                 case BILLS -> "WIMPD.apk";
                 case VAULT -> "Hunters-Account-Security-System-Android.apk";
-                case HUNTERS -> "Hunters-All-in-One-App.apk";
+                case HUNTERS -> "Hunters-Everything-App.apk";
             };
             JSONArray list = new JSONArray()
                     .put(release(file,2).put("draft",true))
@@ -48,12 +48,12 @@ public class Updates {
         assert GitHub.linkedUrl(App.PLAYER, base + "DriftPlayer.apk", "v2").equals(raw + "Drift/" + sha + "/DriftPlayer.apk");
         assert GitHub.linkedUrl(App.BILLS, "https://github.com/InstantAxtion/WIMPD/raw/refs/tags/v1.1.0/downloads/WIMPD.apk", "v1.1.0")
                 .equals(raw + "WIMPD/refs/tags/v1.1.0/downloads/WIMPD.apk");
-        String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.9/downloads/Hunters-All-in-One-App.apk";
-        assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.0.9").equals(raw + "Hunters-Apps/refs/tags/v1.0.9/downloads/Hunters-All-in-One-App.apk");
-        assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.0.8") == null;
+        String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.1.0/downloads/Hunters-Everything-App.apk";
+        assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.1.0").equals(raw + "Hunters-Apps/refs/tags/v1.1.0/downloads/Hunters-Everything-App.apk");
+        assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.0.9") == null;
         fallbackTests();
         republishedTagTest(managerLink);
-        assert App.isUpdate(9, 10);
+        assert App.isUpdate(10, 11);
         assert !App.isUpdate(3, 3);
         assert !App.isUpdate(3, 2);
         assert !App.isUpdate(-1, 3);
@@ -78,7 +78,7 @@ public class Updates {
             }
             System.out.println(a.label + ": downloaded " + key + " (" + apk.length() + " bytes)");
             if (a == App.HUNTERS && args[0].equals("verify-release"))
-                assert Files.mismatch(apk.toPath(), Path.of("downloads/Hunters-All-in-One-App.apk")) == -1;
+                assert Files.mismatch(apk.toPath(), Path.of("downloads/Hunters-Everything-App.apk")) == -1;
             if (a != App.VAULT && args[0].equals("verify-release")) {
                 File fallback = new File("build/" + a.id + "-public.apk");
                 assert limited.fetch(a, "", fallback) != null;
@@ -107,11 +107,11 @@ public class Updates {
             String etag = "first";
             @Override String get(String url, String accept, OutputStream out, int limit, String validator) throws IOException {
                 if (url.contains("/releases?")) {
-                    JSONObject release = release("other", 1).put("tag_name", "v1.0.9").put("body", link);
+                    JSONObject release = release("other", 1).put("tag_name", "v1.1.0").put("body", link);
                     out.write(new JSONArray().put(release).toString().getBytes("UTF-8"));
                     return "";
                 }
-                assert url.equals(GitHub.linkedUrl(App.HUNTERS, link, "v1.0.9"));
+                assert url.equals(GitHub.linkedUrl(App.HUNTERS, link, "v1.1.0"));
                 if (etag.equals(validator)) return null;
                 out.write(etag.getBytes("UTF-8"));
                 return etag;
@@ -133,7 +133,7 @@ public class Updates {
         Map<App,String> paths = Map.of(
             App.PLAYER, "Drift/refs/heads/downloads/DriftPlayer.apk",
             App.BILLS, "WIMPD/refs/heads/main/downloads/WIMPD.apk",
-            App.HUNTERS, "Hunters-Apps/refs/heads/main/downloads/Hunters-All-in-One-App.apk");
+            App.HUNTERS, "Hunters-Apps/refs/heads/main/downloads/Hunters-Everything-App.apk");
         for (int status : new int[]{403, 429}) {
             class Blocked extends GitHub {
                 int attempts;
@@ -172,7 +172,7 @@ public class Updates {
         GitHub assetLimited = new GitHub() {
             @Override String get(String url, String accept, OutputStream out, int limit, String validator) throws IOException {
                 if (url.contains("/releases?")) {
-                    out.write(new JSONArray().put(release("Hunters-All-in-One-App.apk", 7)).toString().getBytes("UTF-8"));
+                    out.write(new JSONArray().put(release("Hunters-Everything-App.apk", 7)).toString().getBytes("UTF-8"));
                 } else if (url.endsWith("/releases/assets/7")) {
                     throw new ApiUnavailable(403);
                 } else {
