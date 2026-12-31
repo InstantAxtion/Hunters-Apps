@@ -1,37 +1,75 @@
-// Shared light, beveled edges and a tiny night sky tie the four marks together.
-function artwork(id) {
-  const [light, middle, dark, shape] = {
-    player: ['#8effe5','#16ceb6','#034858', `
-      <path d="M32 26Q32 19 39 22L81 46Q87 50 81 55L39 79Q32 83 32 75Z"/>
-      <path d="M34 26Q34 22 39 24L78 46L44 47Q38 47 34 52Z" fill="#fff" opacity=".45"/>
-      <path d="M32 75L46 51L81 49L39 78Q32 82 32 75" fill="url(#player-edge)"/>`],
-    bills: ['#d9beff','#9a72fc','#37207f', `
-      <g transform="rotate(-12 48 46)"><rect x="20" y="23" width="54" height="43" rx="9"/>
-      <path d="M20 34H74V42H20Z" fill="#6550c9"/></g>
-      <g transform="rotate(8 56 58)"><rect x="24" y="35" width="60" height="43" rx="9" fill="url(#bills-edge)"/>
-      <rect x="24" y="34" width="60" height="41" rx="9"/>
-      <path d="M44 55L51 62L65 47" fill="none" stroke="#533196" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/></g>`],
-    vault: ['#ffe3a4','#ffa545','#8c3116', `
-      <path d="M50 16L78 27V49Q78 70 50 85Q22 70 22 49V27Z"/>
-      <path d="M50 17L77 28V48Q77 68 50 83Z" fill="url(#vault-edge)"/>
-      <path d="M50 23L72 32V49Q72 65 50 78Q28 65 28 49V32Z" fill="none" stroke="#fffbdf" opacity=".62" stroke-width="2"/>
-      <path d="M46 52A9 9 0 1 1 54 52L57 64H43Z" fill="#813817"/>`],
-    hunters: ['#adfff5','#2ce5be','#075462', '<path d="M27 22H44L39 43H59L64 22H81L67 79H50L55 58H35L30 79H13Z"/>']
-  }[id];
-  return `<svg class="art" viewBox="0 0 100 100" aria-hidden="true">
+// The header, launcher and catalog share the same artwork. Each instance gets
+// its own paint IDs so multiple copies can be on screen at once.
+function artwork(app, key = app) {
+  const [night, sky, glow, light, mid, deep] = {
+    hunters: ['#071831','#116394','#36efda','#dcfff8','#50f5ce','#00878c'],
+    player:  ['#042437','#008597','#24ffd4','#e1fff5','#69ffd6','#0097a4'],
+    bills:   ['#211352','#5936bb','#c379ff','#fff4ff','#c1a1ff','#6546e7'],
+    vault:   ['#471531','#b44220','#ffa43c','#fffbd6','#ffd369','#e6620c']
+  }[app];
+  const paint = name => `url(#${key}-${name})`;
+  const gradient = (name, xy, colors) => `<linearGradient id="${key}-${name}" ${xy}>
+    ${colors.map((color, i) => `<stop offset="${i/(colors.length-1)}" stop-color="${color}"/>`).join('')}
+  </linearGradient>`;
+  const mark = {
+    hunters: `
+      <path d="M32 23Q33 19 37 19H47Q50 19 49.4 22L39 74Q38 79 33 79H23Q20 79 20.6 76Z" fill="${paint('face')}"/>
+      <path d="M20.6 76L24 59Q31 51 44 48L39 74Q38 79 33 79H23Q20 79 20.6 76Z" fill="${paint('fold')}"/>
+      <path d="M64 23Q65 19 69 19H79Q82 19 81.4 22L70 75Q69 79 65 79H55Q52 79 52.6 76Z" fill="${paint('face')}"/>
+      <path d="M52.6 76L58 52Q65 47 77 41L70 75Q69 79 65 79H55Q52 79 52.6 76Z" fill="${paint('fold')}"/>
+      <path d="M22 70Q26 41 46 41H56Q71 41 78 32Q73 57 55 57H43Q30 57 22 70Z" fill="${paint('ribbon')}"/>
+      <path d="M24 60Q31 41 46 41H56Q71 41 78 32Q71 44 54 44H44Q32 44 24 60Z" fill="#fff" opacity=".84"/>`,
+    player: `
+      <path d="M26 26C26 19 33 16 39 19L80 42Q90 49 80 56L39 80C32 84 26 80 26 73Z" fill="${paint('face')}"/>
+      <path d="M26 68L26 41Q32 51 46 50Q60 50 71 39Q63 62 26 68" fill="${deep}"/>
+      <path d="M26 51Q48 62 71 39Q65 63 26 73Z" fill="${night}"/>
+      <path d="M26 73Q27 62 47 57Q65 53 71 39Q72 49 62 60L38 80Q26 85 26 73Z" fill="${paint('ribbon')}"/>
+      <path d="M27 70Q31 60 47 57Q64 53 71 39Q65 55 48 59Q33 63 27 70" fill="#fff"/>`,
+    bills: `
+      <g transform="rotate(-15 47 44)">
+        <rect x="17" y="22" width="62" height="42" rx="9" fill="${paint('fold')}" stroke="${light}" stroke-width="1.5"/>
+        <rect x="17" y="31" width="62" height="8" fill="${night}" opacity=".68"/>
+      </g>
+      <g transform="rotate(7 55 57)">
+        <rect x="21" y="35" width="65" height="45" rx="10" fill="${deep}"/>
+        <rect x="21" y="32" width="65" height="45" rx="10" fill="${paint('face')}" stroke="${light}" stroke-width="1.5"/>
+        <path d="M22 67Q62 66 85 42V67Q85 76 76 76H31Q22 76 22 67Z" fill="${mid}" opacity=".45"/>
+        <path d="M41 55L50 63L67 44" fill="none" stroke="#4925a0" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>`,
+    vault: `
+      <path d="M46 15Q50 13 54 15L78 25Q82 26 82 31V45Q82 70 54 84Q50 86 46 84Q18 70 18 45V31Q18 26 22 25Z" fill="${paint('face')}"/>
+      <path d="M50 20L76 31V45Q76 66 50 79Q24 66 24 45V31Z" fill="${paint('fold')}"/>
+      <path d="M50 23L73 33V45Q73 64 50 76Q27 64 27 45V33Z" fill="${paint('face')}"/>
+      <path d="M50 23L73 33V45Q73 64 50 76Z" fill="${paint('fold')}" opacity=".77"/>
+      <path d="M45 51A10 10 0 1 1 55 51L58 63H42Z" fill="#65200e"/>`
+  }[app];
+  const star = (x,y,s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -6Q.8 -.7 5 0Q.8 .7 0 6Q-.8 .7 -5 0Q-.8 -.7 0 -6" fill="white"/>`;
+  return `<svg class="art" viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id="${id}-sky" x2=".8" y2="1"><stop stop-color="${middle}"/><stop offset=".54" stop-color="${dark}"/><stop offset="1" stop-color="#101128"/></linearGradient>
-      <linearGradient id="${id}-face" x1=".3" y1="0" x2=".75" y2="1"><stop stop-color="white"/><stop offset=".5" stop-color="${light}"/><stop offset="1" stop-color="${middle}"/></linearGradient>
-      <linearGradient id="${id}-edge" x1="0" y1="1" x2="1" y2=".3"><stop stop-color="${light}"/><stop offset=".54" stop-color="${middle}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
-      <clipPath id="${id}-cut"><rect x="1" y="1" width="98" height="98" rx="25"/></clipPath>
+      ${gradient('sky','x2="0" y2="1"',[night,sky,glow,night])}
+      ${gradient('face','x1=".25" y1=".05" x2=".62" y2="1"',['#fff',light,mid])}
+      ${gradient('fold','x1=".35" y1=".23" x2=".65" y2="1"',[deep,mid])}
+      ${gradient('ribbon','x1="0" y1=".8" x2=".9" y2=".35"',[mid,'#fff',mid])}
+      ${gradient('edge','x2=".15" y2="1"',[light,sky,night])}
+      <radialGradient id="${key}-aura"><stop stop-color="${glow}"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>
+      <clipPath id="${key}-cut"><rect x="1" y="1" width="98" height="98" rx="24"/></clipPath>
     </defs>
-    <g clip-path="url(#${id}-cut)"><rect width="100" height="100" fill="url(#${id}-sky)"/>
-      <path d="M0 55L20 72L50 85L85 69L100 46V100H0Z" fill="${middle}" opacity=".43"/>
-      <path d="M0 66L30 82L49 91L70 84L100 64V100H0Z" fill="${dark}"/>
-      <path fill="${light}" d="M17 38l1.2 4L22 43L18 44L17 48L16 44L12 43L16 42ZM79 10l1 5L85 16L80 17L79 22L78 17L73 16L78 15Z"/>
-      <circle cx="22" cy="19" r="1.6" fill="white"/><circle cx="89" cy="58" r="1.4" fill="${light}"/>
-      <g fill="url(#${id}-face)" style="filter:drop-shadow(0 3px 2px #0004)">${shape}</g>
-    </g><rect x="1" y="1" width="98" height="98" rx="25" fill="none" stroke="${light}" stroke-opacity=".48" stroke-width="2"/>
+    <g clip-path="${paint('cut')}">
+      <g class="sky">
+        <rect x="-26" y="-26" width="152" height="152" fill="${night}"/>
+        <rect width="152" x="-26" height="105" fill="${paint('sky')}"/>
+        <ellipse cx="18" cy="50" rx="60" ry="59" fill="${paint('aura')}" opacity=".52"/>
+        <path d="M-26 56L-5 42L9 59L17 53L49 85L80 59L88 64L101 44L126 58V111H-26Z" fill="${sky}" opacity=".81"/>
+        <path d="M-26 49L-7 52L18 78L26 72L49 90L67 79L72 82L96 58L126 50V126H-26Z" fill="${night}" opacity=".64"/>
+        <path d="M-26 52L-6 69L20 87L40 91L60 91L81 84L104 68L126 64V126H-26Z" fill="${night}"/>
+        <path d="M23 17L45 6L25 18Z" fill="${light}" opacity=".65"/>
+        ${star(11,36,.71)}${star(87,23,.6)}${star(55,10,.52)}
+        <g fill="${light}"><circle cx="13" cy="22" r="1.1"/><circle cx="23" cy="24" r="1"/>
+          <circle cx="86" cy="39" r="1.3"/><circle cx="68" cy="10" r="1.2"/><circle cx="92" cy="51" r=".9"/></g>
+      </g>
+      <g class="symbol" style="filter:drop-shadow(0px 4px 3px #0006)">${mark}</g>
+    </g>
+    <rect class="rim" x="1" y="1" width="98" height="98" rx="24" fill="none" stroke="${paint('edge')}" stroke-opacity=".63" stroke-width="2"/>
   </svg>`;
 }
 

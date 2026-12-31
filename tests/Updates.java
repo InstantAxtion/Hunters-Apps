@@ -47,9 +47,9 @@ public class Updates {
         assert GitHub.linkedPath(App.PLAYER, base + "DriftPlayer.apk", "v2").equals("DriftPlayer.apk?ref=" + sha);
         assert GitHub.linkedPath(App.BILLS, "https://github.com/InstantAxtion/WIMPD/raw/refs/tags/v1.1.0/downloads/WIMPD.apk", "v1.1.0")
                 .equals("downloads/WIMPD.apk?ref=v1.1.0");
-        String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.3/downloads/Hunters-All-in-One-App.apk";
-        assert GitHub.linkedPath(App.HUNTERS, managerLink, "v1.0.3").equals("downloads/Hunters-All-in-One-App.apk?ref=v1.0.3");
-        assert App.isUpdate(3, 4);
+        String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.4/downloads/Hunters-All-in-One-App.apk";
+        assert GitHub.linkedPath(App.HUNTERS, managerLink, "v1.0.4").equals("downloads/Hunters-All-in-One-App.apk?ref=v1.0.4");
+        assert App.isUpdate(4, 5);
         assert !App.isUpdate(3, 3);
         assert !App.isUpdate(3, 2);
         assert !App.isUpdate(-1, 3);

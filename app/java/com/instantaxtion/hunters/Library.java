@@ -123,6 +123,7 @@ final class Library {
                 if (current != null) item.put("installed", current.versionName);
                 try {
                     PackageInfo next = available(a);
+                    item.put("downloadable", next != null);
                     if (next != null && code(next) > code(current)) {
                         item.put("version", next.versionName).put("size", cached(a).length());
                         item.put("update", App.isUpdate(code(current), code(next)));

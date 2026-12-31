@@ -2,20 +2,23 @@
 
 [Download Hunters All in One App for Android](https://github.com/InstantAxtion/Hunters-Apps/raw/refs/heads/main/downloads/Hunters-All-in-One-App.apk) · [Releases](https://github.com/InstantAxtion/Hunters-Apps/releases)
 
+![Preview of the adaptive and monochrome launcher icons](docs/launcher.png)
+
+[View the phone layout](docs/catalog.png)
+
 Install the APK on Android 8 or later with an up-to-date Android System WebView. Open Hunters All in One App, choose an app and tap **Download**. Android may ask you to allow installations from Hunters All in One App. Return to the app and confirm the installation. Drift Player and WIMPD are bundled for offline installation.
 
 | App | What it does | Stable release asset |
 | --- | --- | --- |
 | Drift Player | Watch videos, listen with the screen off and resume playback. Only the timer-free edition is supported. | `DriftPlayer.apk` |
 | WIMPD | Track recurring bills and receive reminders before payments are due. | `WIMPD.apk` |
-| Account Security | Store passwords in an encrypted vault and sync accounts. Pending a new signed release. | `Hunters-Account-Security-System-Android.apk` |
 | Hunters All in One App | Browse the library, install apps and check for updates. | `Hunters-All-in-One-App.apk` |
 
-The catalog uses an explicit list of packages. Games and unrelated repositories are excluded. Adding another app requires a catalog change.
+Account Security is hidden until a manual check downloads and verifies a signed `Hunters-Account-Security-System-Android.apk` from a stable release. The catalog uses an explicit list of packages. Games and unrelated repositories are excluded. Adding another app requires a catalog change.
 
 ## Manual updates
 
-Install version 1.0.3 over your existing version using the download above. The new filename is `Hunters-All-in-One-App.apk`. Older versions look for the previous filename, so use the link above for this upgrade.
+Use **Updates → Check now** in version 1.0.3 or newer. On older versions, install the APK above over your existing app.
 
 Open **Updates → Check now** to check public releases for this manager and the listed apps. The check downloads changed APKs for verification. Tap **Update** next to each app you want to install and confirm in Android. No GitHub account is required. The manager cancels its old scheduled job on upgrade and never checks or installs updates in the background.
 
@@ -26,6 +29,10 @@ An update must have the expected package ID, a compatible signing certificate an
 Use a stable GitHub release with the exact APK name above, a GitHub SHA-256 asset digest, and a higher Android version code. Drafts and prereleases are skipped. Hunters All in One App checks the newest published stable release among the 20 most recent releases for each repository. It also understands Drift’s commit links to `DriftPlayer.apk` and WIMPD’s tagged links to `downloads/WIMPD.apk`. Where there is no matching asset or supported release link, it checks the original download branches (Drift’s `downloads`, WIMPD’s `main` and Hunters All in One App `main`). Only publish stable APKs at those paths.
 
 Drift Player and WIMPD have pinned signing certificates. Hunters All in One App checks its own installed signer. For the vault, use a fresh private signing key following that project's instructions. Only a new stable release asset after the key retirement is eligible. Its first install trusts the public GitHub release and its checksum. Check the new signer independently before installing. Subsequent updates must match the installed signer. Keep releases and APK download paths publicly readable. Never commit signing material.
+
+## Launcher artwork
+
+The app header and catalog share vector artwork in `app/assets/icons.js`. After editing the H, run `python3 tools/render_launcher.py` with Playwright and Chromium to refresh the checked-in Android launcher layers before building.
 
 ## Build and test
 
@@ -41,7 +48,7 @@ python3 tests/ui.py           # Python Playwright and /usr/bin/chromium
 python3 serve.py              # local browser catalog on port 8080 using downloads/Hunters-All-in-One-App.apk
 ```
 
-For a Hunters All in One App release, increment versionCode and versionName in app/AndroidManifest.xml and the web fallback version in app/assets/app.js. Build with the original key, check the signer below, then copy build/Hunters-All-in-One-App.apk to downloads/Hunters-All-in-One-App.apk. Commit the reviewed source and APK to main and either attach the APK or link to the tagged file from the stable release notes using the exact URL format https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.3/downloads/Hunters-All-in-One-App.apk with the new tag. Run `tests/updates.sh verify-release` to compare the live self-update with the checked-in file. The browser preview tests the catalog and bundled downloads. Confirm installation on Android.
+For a Hunters All in One App release, increment versionCode and versionName in app/AndroidManifest.xml and the web fallback version in app/assets/app.js. Build with the original key, check the signer below, then copy build/Hunters-All-in-One-App.apk to downloads/Hunters-All-in-One-App.apk. Commit the reviewed source and APK to main and either attach the APK or link to the tagged file from the stable release notes using the exact URL format https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.4/downloads/Hunters-All-in-One-App.apk with the new tag. Run `tests/updates.sh verify-release` to compare the live self-update with the checked-in file. The browser preview tests the catalog and bundled downloads. Confirm installation on Android.
 
 Hunters All in One App signing certificate SHA-256
 

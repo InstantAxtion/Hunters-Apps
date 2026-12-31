@@ -20,7 +20,11 @@ with sync_playwright() as p:
         page.on("pageerror", lambda err: errors.append(err))
         page.goto(url)
         page.evaluate("document.fonts.ready")
-        assert page.locator("article").count() == 3
+        assert page.locator("article").count() == 2
+        assert page.locator("#count").inner_text() == "2"
+        assert page.locator("article .art").count() == 2
+        assert page.locator("#brand-mark .symbol").count() == 1
+        assert "Account Security" not in page.locator("body").inner_text()
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
         page.get_by_label("Next featured app").click()
         assert page.locator("h1").inner_text() == "WIMPD"
@@ -29,11 +33,11 @@ with sync_playwright() as p:
         assert page.locator("article h3").all_inner_texts() == ["WIMPD"]
         page.get_by_label("Search apps").fill("game")
         page.get_by_text("Clear search").click()
-        page.get_by_label("Sort apps").select_option("name")
-        assert page.locator("article h3").first.inner_text() == "Account Security"
-        page.get_by_text("Pending").click()
-        assert page.locator("dialog").is_visible()
-        page.get_by_label("Close").click()
+        page.get_by_label("Sort apps").select_option("size")
+        assert page.locator("article h3").first.inner_text() == "WIMPD"
+        page.get_by_label("Search apps").fill("security")
+        assert page.locator("article").count() == 0
+        page.get_by_text("Clear search").click()
         if width == 390:
             for name in ("Drift Player", "WIMPD", "Hunters All in One App"):
                 if name == "Hunters All in One App":
@@ -54,21 +58,29 @@ with sync_playwright() as p:
     page.add_init_script("""window.checks = 0; window.Hunters = {
         state: () => JSON.stringify({apps:{
             player:{installed:'2.10'}, bills:{installed:'1.0.0', update:true},
-            hunters:{installed:'1.0.2',update:true,version:'1.0.3'},vault:{version:'1.0.99',size:8650000}
+            hunters:{installed:'1.0.3',update:true,version:'1.0.4'},
+            vault: window.checks ? {downloadable:true,version:'1.0.99',size:8650000} : {installed:'1.0.0',downloadable:false}
         }}),
-        select: id => window.selected=id, check: () => window.checks++
+        select: id => window.selected=id, check: () => { window.checks++; refresh(); }
     }""")
     page.goto(url)
     page.get_by_label("Open Drift Player").first.click()
     assert page.evaluate("window.selected") == "player"
-    page.get_by_label("Download Account Security").click()
-    assert page.evaluate("window.selected") == "vault"
+    assert "Account Security" not in page.locator("#cards").inner_text()
     page.locator("nav button").last.click()
-    assert "v1.0.2 → v1.0.3" in page.locator("#updates").inner_text()
+    assert "Account Security" not in page.locator("#updates").inner_text()
+    assert "v1.0.3 → v1.0.4" in page.locator("#updates").inner_text()
     assert "Connect GitHub" not in page.locator("body").inner_text()
     assert page.evaluate("window.checks") == 0
     page.get_by_role("button", name="Check now", exact=True).click()
     assert page.evaluate("window.checks") == 1
+    page.get_by_label("Download Account Security").click()
+    assert page.evaluate("window.selected") == "vault"
+    page.locator("nav button").first.click()
+    assert page.locator("article").count() == 3
+    assert page.locator("#count").inner_text() == "3"
+    assert page.get_by_label("Download Account Security").is_visible()
+    page.locator("nav button").last.click()
     for name, key in (("WIMPD","bills"),("Hunters All in One App","hunters")):
         page.get_by_role("button", name="Update " + name, exact=True).click()
         assert page.evaluate("window.selected") == key

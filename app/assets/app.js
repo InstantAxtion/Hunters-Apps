@@ -16,9 +16,9 @@ const catalog = {
     name: 'Account Security', category: 'Security',
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters-All-in-One-App.apk', version: '1.0.3' }
+  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters-All-in-One-App.apk', version: '1.0.4' }
 };
-const ids = ['player','bills','vault'];
+const bundled = ['player','bills'];
 const phone = window.Hunters;
 const dialog = $('dialog');
 const search = $('input[type=search]');
@@ -33,6 +33,10 @@ function escapeText(t) {
 function app(id) {
   return {...catalog[id], ...state.apps[id]};
 }
+function catalogIds() {
+  // An installed vault alone does not establish that a safe APK is available.
+  return state.apps.vault?.downloadable ? [...bundled, 'vault'] : bundled;
+}
 function meta(item) {
   if (!item.version) return '<span class="meta">No release yet</span>';
   const size = item.size >= 1000000 ? (item.size / 1000000).toFixed(1) + ' MB' : Math.ceil(item.size / 1000) + ' KB';
@@ -45,13 +49,13 @@ function action(id, primary = false) {
   return `<button class="${primary ? 'primary' : 'secondary'}" data-app="${id}" aria-label="${label} ${a.name}">${icon(symbol)}${label}</button>`;
 }
 function drawHero() {
-  const id = ids[slide], a = app(id);
+  const id = bundled[slide], a = app(id);
   $('#hero').classList.toggle('purple', slide === 1);
   $('#featured').innerHTML = `<h1>${a.name}</h1><p>${a.feature}</p><div class="row">${action(id,true)}${meta(a)}</div>`;
 }
 function drawCards() {
   const q = search.value.trim().toLowerCase();
-  const visible = ids.filter(id => {
+  const visible = catalogIds().filter(id => {
     const a = app(id);
     return [a.name, a.category, a.summary].join(' ').toLowerCase().includes(q);
   });
@@ -67,7 +71,7 @@ function drawCards() {
   }).join('') || '<div class="empty"><h3>No matching apps</h3><button class="secondary" id="clear">Clear search</button></div>';
 }
 function drawUpdates() {
-  const all = ['hunters', ...ids];
+  const all = ['hunters', ...catalogIds()];
   const count = all.filter(id => app(id).update).length;
   $('#badge').hidden = count === 0;
   $('#badge').textContent = count || '';
@@ -135,6 +139,7 @@ function refresh() {
   state = JSON.parse(phone.state());
   render();
 }
+$('#brand-mark').innerHTML = artwork('hunters', 'brand');
 document.querySelectorAll('[data-icon]').forEach(i => i.innerHTML = icon(i.dataset.icon));
 search.oninput = drawCards;
 $('#sort').onchange = drawCards;
