@@ -10,7 +10,12 @@ public final class InstallQueueTest {
     public static void main(String[] args) {
         InstallQueue q = new InstallQueue();
         JSONObject apps = new JSONObject();
-        for (App app : App.values()) apps.put(app.id, eligible());
+        for (App app : App.values()) if (app != App.TIMER) apps.put(app.id, eligible());
+        assert App.PLAYER.allowsNewInstall() && !App.TIMER.allowsNewInstall();
+        assert !App.TIMER.pkg.equals(App.PLAYER.pkg) && App.TIMER.certificate.equals(App.PLAYER.certificate);
+        q.download(App.TIMER);
+        q.updates(apps, App.TIMER);
+        assert !q.busy();
 
         q.updates(apps, null);
         assert q.ready() && q.updatesOnly() && q.current() == App.PLAYER;
@@ -44,13 +49,23 @@ public final class InstallQueueTest {
         q.clear();
 
         apps.getJSONObject("bills").put("installed", JSONObject.NULL);
-        apps.getJSONObject("player").put("timerOnly", true);
+        apps.getJSONObject("player").put("update", false);
         apps.getJSONObject("vault").put("downloadable", false);
         apps.getJSONObject("hunters").put("update", false);
         q.updates(apps, null);
         assert !q.busy();
         q.updates(apps, App.PLAYER);
         assert !q.busy();
+        apps.put("timer", eligible());
+        q.updates(apps, null);
+        assert q.current() == App.TIMER && q.total() == 1 && q.updatesOnly();
+        q.clear();
+        apps.put("player", eligible());
+        q.updates(apps, null);
+        assert q.current() == App.PLAYER && q.total() == 2;
+        q.skip();
+        assert q.current() == App.TIMER;
+        q.clear();
         q.download(App.HUNTERS);
         assert !q.busy();
         q.download(App.BILLS);

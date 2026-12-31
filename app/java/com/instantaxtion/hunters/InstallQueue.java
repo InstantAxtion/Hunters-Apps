@@ -19,7 +19,7 @@ final class InstallQueue {
     int position() { return total - queue.size() + 1; }
 
     void download(App app) {
-        if (busy() || app == App.HUNTERS) return;
+        if (busy() || !app.allowsNewInstall()) return;
         updatesOnly = false;
         queue.add(app);
         total = 1;
@@ -31,7 +31,7 @@ final class InstallQueue {
         for (App app : App.values()) {
             if (target != null && target != app) continue;
             JSONObject item = apps.optJSONObject(app.id);
-            if (item == null || item.isNull("installed") || item.optBoolean("timerOnly")
+            if (item == null || item.isNull("installed")
                     || !item.optBoolean("downloadable") || !item.optBoolean("update")) continue;
             queue.add(app);
         }

@@ -22,6 +22,7 @@ public class Updates {
         for (App a : App.values()) {
             String file = switch(a) {
                 case PLAYER -> "DriftPlayer.apk";
+                case TIMER -> "Drift.apk";
                 case BILLS -> "WIMPD.apk";
                 case VAULT -> "Hunters-Account-Security-System-Android.apk";
                 case HUNTERS -> "Hunters-Everything-App.apk";
@@ -31,7 +32,7 @@ public class Updates {
                     .put(release(file,3).put("prerelease",true))
                     .put(release(file,4).put("published_at","2026-12-21T00:00:00Z"))
                     .put(release(file,5));
-            list.getJSONObject(3).getJSONArray("assets").put(0, release("Drift.apk",6).getJSONArray("assets").get(0))
+            list.getJSONObject(3).getJSONArray("assets").put(0, release(a == App.TIMER ? "DriftPlayer.apk" : "Drift.apk",6).getJSONArray("assets").get(0))
                     .put(release(file,5).getJSONArray("assets").get(0));
             GitHub.Remote picked = fixture.resolve(a, list);
             assert picked.url.equals("https://api.github.com/repos/InstantAxtion/" + a.repo + "/releases/assets/5");
@@ -51,7 +52,10 @@ public class Updates {
         String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.1.0/downloads/Hunters-Everything-App.apk";
         assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.1.0").equals(raw + "Hunters-Apps/refs/tags/v1.1.0/downloads/Hunters-Everything-App.apk");
         assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.0.9") == null;
+        assert GitHub.linkedUrl(App.TIMER, base + "DriftPlayer.apk", "v2") == null;
+        assert GitHub.linkedUrl(App.TIMER, base + "Drift.apk", "v2").equals(raw + "Drift/" + sha + "/Drift.apk");
         fallbackTests();
+        timerAndSelfTests();
         republishedTagTest(managerLink);
         assert App.isUpdate(10, 11);
         assert !App.isUpdate(3, 3);
@@ -77,8 +81,13 @@ public class Updates {
                 continue;
             }
             System.out.println(a.label + ": downloaded " + key + " (" + apk.length() + " bytes)");
-            if (a == App.HUNTERS && args[0].equals("verify-release"))
+            if (a == App.HUNTERS && args[0].equals("verify-release")) {
                 assert Files.mismatch(apk.toPath(), Path.of("downloads/Hunters-Everything-App.apk")) == -1;
+                File direct = new File("build/tests/from-manifest.apk");
+                String digest = live.fetchHunters(0, "", direct);
+                assert digest.matches("[0-9a-f]{64}") && Files.mismatch(direct.toPath(), apk.toPath()) == -1;
+                System.out.println("Live independent self-update matches the public release.");
+            }
             if (a != App.VAULT && args[0].equals("verify-release")) {
                 File fallback = new File("build/" + a.id + "-public.apk");
                 assert limited.fetch(a, "", fallback) != null;
@@ -128,10 +137,50 @@ public class Updates {
         System.out.println("Revalidation of updated APK at the same release URL passed.");
     }
 
+    static void timerAndSelfTests() throws Exception {
+        File tmp = new File("build/tests/edition.apk");
+        byte[] data = new byte[]{11, 22, 33};
+        String hash = GitHub.hex(java.security.MessageDigest.getInstance("SHA-256").digest(data));
+        class Feed extends GitHub {
+            int lists;
+            String override = hash;
+            @Override String get(String url, String accept, OutputStream out, int limit, String validator) throws IOException {
+                if (url.contains("/releases?")) {
+                    lists++;
+                    out.write("[]".getBytes("UTF-8"));
+                } else if (url.contains("/downloads/latest.json?check=")) {
+                    if (override == null) throw new IOException();
+                    out.write(new JSONObject().put("versionCode", 16).put("tag", "v1.2.1")
+                        .put("sha256", override).toString().getBytes("UTF-8"));
+                } else out.write(data);
+                return "";
+            }
+        }
+        Feed feed = new Feed();
+        feed.fetch(App.PLAYER, "", tmp);
+        feed.fetch(App.TIMER, "", tmp);
+        assert feed.lists == 1;
+        assert feed.fetchHunters(14, "", tmp).equals(hash);
+        assert feed.lists == 1; // A stale API list cannot hide a higher published code.
+        feed.override = "0".repeat(64);
+        try {
+            feed.fetchHunters(15, "", tmp);
+            throw new AssertionError("Wrong self-update digest accepted");
+        } catch (GitHub.Problem expected) {
+            assert expected.getMessage().equals("Release checksum mismatch.");
+        }
+        feed.override = null;
+        feed.fetchHunters(15, "", tmp);
+        assert feed.lists == 2;
+        Files.deleteIfExists(tmp.toPath());
+        System.out.println("Shared Drift release lookup and independent signed update discovery passed.");
+    }
+
     static void fallbackTests() throws Exception {
         File tmp = new File("build/tests/test-download.apk");
         Map<App,String> paths = Map.of(
             App.PLAYER, "Drift/refs/heads/downloads/DriftPlayer.apk",
+            App.TIMER, "Drift/refs/heads/downloads/Drift.apk",
             App.BILLS, "WIMPD/refs/heads/main/downloads/WIMPD.apk",
             App.HUNTERS, "Hunters-Apps/refs/heads/main/downloads/Hunters-Everything-App.apk");
         for (int status : new int[]{403, 429}) {

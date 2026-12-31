@@ -10,21 +10,25 @@ const catalog = {
     name: 'Drift Player', category: 'Media', platforms: ['android'],
     summary: 'An external video player for Stremio.',
     feature: 'Watch movies and shows from Stremio in full screen or picture-in-picture.',
-    file: 'DriftPlayer.apk', version: '2.15', size: 5303791
+    file: 'DriftPlayer.apk', version: '2.17', size: 5299695
+  },
+  timer: {
+    name: 'Drift Player Timer', category: 'Media', platforms: ['android'],
+    summary: 'A Stremio video player with a repeating timer and check-ins.',
+    feature: 'Watch movies and shows from Stremio with optional timer alerts.'
   },
   bills: {
     name: 'WIMPD', category: 'Finance', platforms: ['android'],
     summary: 'Track bills and get reminders before they’re due.',
     feature: 'See what’s due this month and mark bills paid, even offline.',
-    file: 'WIMPD.apk', version: '1.3.0', size: 291818
+    file: 'WIMPD.apk', version: '1.3.4', size: 357632
   },
   vault: {
     name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.2.0', summary: 'Browse, install and update your apps in one place.' }
+  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.2.1', summary: 'Browse, install and update your apps in one place.' }
 };
-const bundled = ['player','bills'];
 const phone = window.Hunters;
 const dialog = $('dialog');
 const search = $('input[type=search]');
@@ -37,18 +41,19 @@ function escapeText(t) {
   return span.innerHTML;
 }
 function app(id) {
-  const item = {...catalog[id], ...state.apps[id]};
-  // A recognized timer installation takes the existing slot, never a second download.
-  if (id === 'player' && item.timerOnly) {
-    item.name = 'Drift Player Timer';
-    item.summary = 'An external video player for Stremio with a repeating timer.';
-    item.feature = 'Watch movies and shows from Stremio with optional timer alerts.';
-  }
-  return item;
+  return {...catalog[id], ...state.apps[id]};
+}
+function featuredIds() {
+  // Only Android can supply a verified installed timer edition. No timer download exists here.
+  if (!phone || !state.apps.timer?.installed) return ['player','bills'];
+  return state.apps.player?.installed ? ['player','timer','bills'] : ['timer','bills'];
+}
+function theme(id) {
+  return id === 'timer' ? 'player' : id;
 }
 function catalogIds() {
   // An installed vault alone does not establish that a safe APK is available.
-  const ids = [...bundled];
+  const ids = featuredIds();
   if (state.apps.vault?.downloadable) ids.push('vault');
   if (state.apps.hunters?.update || state.apps.hunters?.issue) ids.unshift('hunters');
   return ids;
@@ -67,12 +72,10 @@ function ordered(ids, order = 'default') {
     return 0;
   });
 }
-const timerStatus = 'Installed · Up to date';
 function versions(item) {
   return 'v' + escapeText(item.installed) + ' → v' + escapeText(item.version);
 }
 function meta(item) {
-  if (item.timerOnly) return `<span class="meta">${timerStatus}</span>`;
   if (item.update) return `<span class="meta">${versions(item)}</span>`;
   if (!item.version) return '<span class="meta">No release yet</span>';
   const size = item.size >= 1000000 ? (item.size / 1000000).toFixed(1) + ' MB' : Math.ceil(item.size / 1000) + ' KB';
@@ -80,6 +83,7 @@ function meta(item) {
 }
 function action(id, primary = false) {
   const a = app(id);
+  if (id === 'timer' && !a.installed) return '';
   if (id === 'hunters' && phone && !a.update) return '';
   if (!a.version && !a.installed) return `<button class="waiting" data-waiting="${id}">${icon('clock')}Pending</button>`;
   const [symbol,label] = a.update ? ['refresh','Update'] : a.installed ? ['open','Open'] : ['download','Download'];
@@ -94,8 +98,8 @@ function availability(a) {
     `<span class="platform">${icon(p.icon)}${p.label}</span>`).join('')}</span>`;
 }
 function drawHero() {
-  const id = ordered(bundled)[slide], a = app(id);
-  $('#hero').dataset.theme = id;
+  const id = ordered(featuredIds())[slide], a = app(id);
+  $('#hero').dataset.theme = theme(id);
   $('#featured-platforms').innerHTML = availability(a);
   $('#featured').innerHTML = `<h1>${a.name}</h1><p>${a.feature}</p><div class="row">${action(id,true)}${meta(a)}</div>`;
 }
@@ -110,8 +114,8 @@ function drawCards() {
   $('#count').textContent = visible.length;
   $('#cards').innerHTML = ordered(visible, order).map(id => {
     const a = app(id);
-    const category = a.update ? 'Update available' : a.installed && !a.timerOnly ? 'Installed' : a.category;
-    return `<article data-theme="${id}" class="${a.update ? 'upgrade' : ''}"><div class="title">${artwork(id)}<div><h3>${a.name}</h3><div class="facts"><small>${category}</small>${availability(a)}</div></div></div>
+    const category = a.update ? 'Update available' : a.installed ? 'Installed' : a.category;
+    return `<article data-theme="${theme(id)}" class="${a.update ? 'upgrade' : ''}"><div class="title">${artwork(theme(id), id)}<div><h3>${a.name}</h3><div class="facts"><small>${category}</small>${availability(a)}</div></div></div>
       <p>${a.summary}${a.issue ? '<span class="issue">'+escapeText(a.issue)+'</span>' : ''}</p><div class="actions">${meta(a)}${action(id)}</div></article>`;
   }).join('') || '<div class="empty"><h3>No matching apps</h3><button class="secondary" id="clear">Clear search</button></div>';
 }
@@ -183,7 +187,7 @@ function showDialog(title, body) {
 }
 function settings() {
   showDialog('Settings', `<div class="row"><h3>Hunters Everything App</h3>${meta(app('hunters'))}</div>
-    ${phone ? '<p>Tap Check now on the home screen to check Hunters and your apps. Update all apps installs one at a time, with Hunters last. Confirm each prompt in Android. Cancel to stop.</p>' : action('hunters',true)}`);
+    ${phone ? '<p>Tap Check now on the home screen to check Hunters and your apps. Update all apps installs one at a time, with Hunters last. Confirm each prompt in Android. Cancel to stop.</p><button class="primary" id="direct">Download latest Hunters APK</button><p>Opens the official download in your browser.</p>' : action('hunters',true)}`);
 }
 function showMessage(t) {
   clearTimeout(messageTimer);
@@ -200,17 +204,17 @@ function back() {
 function catalogKey() {
   // Ignore hidden apps, cache bookkeeping and check timestamps.
   return JSON.stringify(catalogIds().map(id => {
-    const {installed, version, size, update, timerOnly, issue} = app(id);
-    return [id, installed, version, size, !!update, !!timerOnly, issue];
+    const {installed, version, size, update, issue} = app(id);
+    return [id, installed, version, size, !!update, issue];
   }));
 }
 function refresh() {
-  const before = catalogKey(), first = ordered(bundled)[0];
+  const before = catalogKey(), order = ordered(featuredIds()).join();
   state = JSON.parse(phone.state());
   // A check usually changes only the timestamp. Keep the same artwork, list,
   // input focus and scroll position unless the catalog itself changed.
   if (catalogKey() !== before) {
-    if (ordered(bundled)[0] !== first) slide = 0;
+    if (ordered(featuredIds()).join() !== order) slide = 0;
     drawCards();
     drawHero();
   }
@@ -221,13 +225,20 @@ $('#brand-mark').innerHTML = artwork('hunters', 'brand');
 document.querySelectorAll('[data-icon]').forEach(i => i.innerHTML = icon(i.dataset.icon));
 search.oninput = drawCards;
 $('#sort').onchange = drawCards;
-$('.pager').onclick = () => { slide = 1-slide; drawHero(); };
+$('.pager').onclick = e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  const count = featuredIds().length;
+  slide = (slide + (button === $('.pager button') ? -1 : 1) + count) % count;
+  drawHero();
+};
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.id === 'home') window.scrollTo(0,0);
   if (b.id === 'clear') { search.value=''; drawCards(); search.focus(); }
   if (b.id === 'settings') settings();
+  if (b.id === 'direct' && phone) { phone.downloadHunters(); return; }
   if (b.classList.contains('close')) dialog.close();
   if (b.hasAttribute('data-waiting')) {
     const item = app(b.dataset.waiting);

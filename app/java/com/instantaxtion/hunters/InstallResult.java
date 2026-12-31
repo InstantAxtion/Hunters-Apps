@@ -48,7 +48,7 @@ public final class InstallResult extends BroadcastReceiver {
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent approval = intent.getParcelableExtra(Intent.EXTRA_INTENT);
             MainActivity activity = library.foreground;
-            if (approval != null && activity != null) {
+            if (approval != null && activity != null && (app != App.TIMER || library.hasTimer())) {
                 try { activity.startActivity(approval); return; }
                 catch (RuntimeException ignored) { /* Stop the queue so the user can retry. */ }
             }

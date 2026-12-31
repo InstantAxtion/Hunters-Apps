@@ -25,8 +25,8 @@ bundle() {
     "$tools/apksigner" verify "$file"
     cp "$file" "$work/assets/downloads/$1.apk"
 }
-bundle DriftPlayer Drift 283a0a967a18c274e8662bae2dc29966f2d4d1c9 943bfe71c997fccb52633734afbc0c27c87fdb6313374f0264a605f2d7b6a3f1
-bundle WIMPD WIMPD 41fee65fbb677e3e78a847327d17e536c1a1b700 994f81f606be93097e7eccab64a1efeb8aa0f92c791013e67900bdae87dd1c06
+bundle DriftPlayer Drift 7685dfd75e9e582b14fae37f57f5f3e78b9573d9 51c1a836fcf7be33a4558da45a14125d9b0f53c0f5602e6bf448b5b2155f51b8
+bundle WIMPD WIMPD 6a44f337631614b3c1f6e34eebd71ed8a79ac5c8 da7381d5422c48090ac38066483afd87adab206a310dc2ee550c6b4a4c82d252
 cp app/assets/* "$work/assets/"
 
 "$tools/aapt2" compile --dir app/res -o "$work/res.zip"
@@ -59,3 +59,11 @@ fi
 "$tools/zipalign" -c -P 16 4 "$work/Hunters-Everything-App.apk"
 cp "$work/Hunters-Everything-App.apk" build/Hunters-Everything-App.apk
 sha256sum build/Hunters-Everything-App.apk
+if [[ ${1:-} != --dev ]]; then
+    package=$("$tools/aapt" dump badging build/Hunters-Everything-App.apk | sed -n '1p')
+    code=$(printf '%s' "$package" | cut -d"'" -f4)
+    version=$(printf '%s' "$package" | cut -d"'" -f6)
+    [[ $code =~ ^[0-9]+$ && $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+    printf '{"versionCode":%s,"tag":"v%s","sha256":"%s"}\n' "$code" "$version" \
+        "$(sha256sum build/Hunters-Everything-App.apk | cut -d' ' -f1)" >build/latest.json
+fi

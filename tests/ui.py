@@ -87,6 +87,7 @@ with sync_playwright() as p:
     window.Hunters = {
         state: () => JSON.stringify(model),
         select: id => window.selected=id,
+        downloadHunters: () => window.directDownload=true,
         update: id => window.updated=id,
         check: () => { window.checks++; model.checking=true; refresh(); }
     }""")
@@ -111,6 +112,8 @@ with sync_playwright() as p:
     page.get_by_label("Settings").click()
     assert "token" not in page.locator("dialog").inner_text().lower()
     assert page.get_by_role("checkbox").count() == 0
+    page.get_by_role("button", name="Download latest Hunters APK").click()
+    assert page.evaluate("directDownload")
     page.get_by_label("Close").click()
     # New timestamps, cache state and hidden vault errors must leave the UI in place.
     page.get_by_label("Next featured app").click()
@@ -174,22 +177,34 @@ with sync_playwright() as p:
         model.apps.vault={version:'1.1', installed:'1.0', downloadable:true, update:true}; refresh()""")
     assert cards.all_inner_texts() == ["Account Security", "WIMPD", "Drift Player"]
     assert page.locator("article").get_by_label("Download Drift Player").is_visible()
-    # Timer-only installations use one entry and cannot be updated or downloaded.
-    page.evaluate("""model.apps={player:{installed:'1.0',version:'1.0',timerOnly:true,downloadable:false},
-        hunters:{installed:'1.2.0'}}; refresh()""")
-    timer_status = "Installed · Up to date"
+    # No cached APK or release metadata can make Timer a new install.
+    page.evaluate("""model.apps={timer:{version:'2.17',downloadable:true},hunters:{installed:'1.2.1'}};refresh()""")
+    assert cards.all_inner_texts() == ["Drift Player", "WIMPD"]
+    assert page.locator("[data-app=timer]").count() == 0
+    # With only Timer installed, it can open and update, never download.
+    page.evaluate("""model.apps.timer={installed:'2.16',version:'2.16'};refresh()""")
     assert cards.all_inner_texts() == ["Drift Player Timer", "WIMPD"]
     assert page.locator("#featured h1").inner_text() == "Drift Player Timer"
     assert page.get_by_label("Download Drift Player Timer").count() == 0
     search.fill("timer")
     assert cards.all_inner_texts() == ["Drift Player Timer"]
     search.clear()
-    assert page.locator("#featured .meta").inner_text() == timer_status
-    assert page.locator("article .meta").first.inner_text() == timer_status
-    assert page.get_by_label("Open Drift Player Timer", exact=True).count() == 2
     page.get_by_label("Open Drift Player Timer").first.click()
-    assert page.evaluate("selected") == "player"
+    assert page.evaluate("selected") == "timer"
     assert apply.is_hidden()
+    page.evaluate("""model.apps.timer={installed:'2.16',version:'2.17',update:true};refresh()""")
+    assert title.inner_text() == "1 update available"
+    assert "v2.16 → v2.17" in page.locator("article").first.inner_text()
+    apply.click()
+    assert page.evaluate("updated") == "timer"
+    page.evaluate("""model.apps.player={installed:'2.16',version:'2.17',update:true};refresh()""")
+    assert cards.all_inner_texts() == ["Drift Player", "Drift Player Timer", "WIMPD"]
+    for name, key in (("Drift Player", "player"), ("Drift Player Timer", "timer")):
+        page.locator("article").get_by_label("Update " + name, exact=True).click()
+        assert page.evaluate("updated") == key
+    assert apply.inner_text() == "Update all apps"
+    page.evaluate("delete model.apps.timer;refresh()")
+    assert page.locator("[data-app=timer]").count() == 0
     page.evaluate("""model.apps.player={installed:'2.15',version:'2.16',update:true};
         model.apps.bills={installed:'1.3.0',version:'1.3.3',update:true}; refresh()""")
     assert cards.all_inner_texts() == ["Drift Player", "WIMPD"]

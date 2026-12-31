@@ -35,8 +35,6 @@ final class Library {
     private final EnumMap<App,PackageInfo> checkedFiles = new EnumMap<>(App.class);
     private int pendingChecks;
     private static final int LEGACY_JOB = 982;
-    // Recognized for opening only. This package is never an install or update target.
-    private static final String DRIFT_TIMER = "app.drift.player";
 
     private Library(Context context) {
         this.context = context;
@@ -95,14 +93,19 @@ final class Library {
     }
 
     private PackageInfo installed(App a) {
-        PackageInfo managed = findPackage(a.pkg);
-        if (managed != null || a != App.PLAYER) return managed;
-        PackageInfo timer = findPackage(DRIFT_TIMER);
-        return timer != null && a.certificate.equals(signer(timer)) ? timer : null;
+        PackageInfo info = findPackage(a.pkg);
+        if (a == App.TIMER && (info == null || !a.certificate.equals(signer(info)))) return null;
+        return info;
     }
 
-    private static boolean isTimer(PackageInfo info) {
-        return info != null && DRIFT_TIMER.equals(info.packageName);
+    boolean hasTimer() { return installed(App.TIMER) != null; }
+
+    private void forgetTimer() {
+        issues.remove(App.TIMER);
+        checkedFiles.remove(App.TIMER);
+        cached(App.TIMER).delete();
+        if (prefs.contains(App.TIMER.id))
+            prefs.edit().remove(App.TIMER.id).remove("code." + App.TIMER.id).apply();
     }
 
     @SuppressWarnings("deprecation")
@@ -114,6 +117,8 @@ final class Library {
         if (a.certificate != null && !a.certificate.equals(signer))
             throw new GitHub.Problem("Unrecognized signing key.");
         PackageInfo current = findPackage(a.pkg);
+        if (a == App.TIMER && current == null)
+            throw new GitHub.Problem("Drift Player Timer is no longer installed.");
         if (current != null && !java.util.Arrays.equals(info.signatures, current.signatures))
             throw new GitHub.Problem("Installed app has a different signing key.");
         if (info.applicationInfo.minSdkVersion > Build.VERSION.SDK_INT)
@@ -164,12 +169,13 @@ final class Library {
             for (App a : App.values()) {
                 JSONObject item = new JSONObject();
                 PackageInfo current = installed(a);
+                if (a == App.TIMER && current == null) {
+                    forgetTimer();
+                    continue;
+                }
                 if (current != null) item.put("installed", current.versionName);
-                boolean timerOnly = isTimer(current);
-                if (timerOnly) item.put("timerOnly", true).put("update", false);
                 try {
-                    // A cached Player APK belongs to a different edition, even when newer.
-                    PackageInfo next = timerOnly ? null : forDisplay(a);
+                    PackageInfo next = forDisplay(a);
                     item.put("downloadable", next != null);
                     if (next != null && code(next) > code(current)) {
                         item.put("version", next.versionName).put("size", cached(a).length());
@@ -183,7 +189,7 @@ final class Library {
                     item.put("version", JSONObject.NULL);
                     item.put("issue", "Could not verify the APK or installed signing key.");
                 }
-                if (!timerOnly && issues.containsKey(a)) item.put("issue", issues.get(a));
+                if (issues.containsKey(a)) item.put("issue", issues.get(a));
                 apps.put(a.id, item);
             }
             JSONObject state = new JSONObject().put("apps", apps)
@@ -205,8 +211,8 @@ final class Library {
             if (installs.busy() || pendingChecks != 0 || foreground != activity) return;
             PackageInfo current = installed(a);
             if (current != null) {
-                activity.open(isTimer(current) ? "Drift Player Timer" : a.label, current.packageName);
-            } else if (a != App.HUNTERS) {
+                activity.open(a.label, current.packageName);
+            } else if (a.allowsNewInstall()) {
                 installs.download(a);
                 resume();
             }
@@ -250,9 +256,14 @@ final class Library {
             App a = installs.current();
             try {
                 PackageInfo current = installed(a);
-                PackageInfo next = isTimer(current) ? null : available(a);
+                // An app can be removed while a prior update or permission prompt is open.
+                if (installs.updatesOnly() && current == null) {
+                    installs.skip();
+                    continue;
+                }
+                PackageInfo next = available(a);
                 if (installs.updatesOnly()) {
-                    if (current == null || isTimer(current) || (next != null && code(current) >= code(next))) {
+                    if (next != null && code(current) >= code(next)) {
                         installs.skip();
                         continue;
                     }
@@ -280,11 +291,14 @@ final class Library {
         GitHub github = new GitHub();
         ExecutorService downloads = Executors.newFixedThreadPool(3);
         try {
+            boolean timer = hasTimer();
             for (App a : App.values()) {
-                if (a == App.PLAYER && isTimer(installed(a))) continue;
+                if (a == App.TIMER && !timer) continue;
+                if (a == App.PLAYER && timer && installed(a) == null) continue;
                 pendingChecks++;
                 String previous = cachedKey(a);
-                downloads.execute(() -> fetch(github, a, previous));
+                long knownCode = a == App.HUNTERS ? Math.max(code(installed(a)), code(verifiedCache(a))) : -1;
+                downloads.execute(() -> fetch(github, a, previous, knownCode));
             }
             publish();
         } finally {
@@ -293,9 +307,11 @@ final class Library {
         }
     }
 
-    private void fetch(GitHub github, App app, String previous) {
+    private void fetch(GitHub github, App app, String previous, long knownCode) {
         try {
-            String key = github.fetch(app, previous, temp(app));
+            String key = app == App.HUNTERS
+                    ? github.fetchHunters(knownCode, previous, temp(app))
+                    : github.fetch(app, previous, temp(app));
             io.execute(() -> complete(app, key, null));
         } catch (Exception e) {
             io.execute(() -> complete(app, null, e));
@@ -305,6 +321,7 @@ final class Library {
     private void complete(App app, String key, Exception failure) {
         issues.remove(app);
         try {
+            if (app == App.TIMER && !hasTimer()) return;
             if (failure != null) throw failure;
             if (key != null) accept(app, temp(app), key);
         } catch (GitHub.Problem e) { issues.put(app, e.getMessage()); }

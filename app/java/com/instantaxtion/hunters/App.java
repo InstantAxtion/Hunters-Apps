@@ -3,10 +3,13 @@ package com.instantaxtion.hunters;
 // Only these exact Android packages and files may be installed or updated.
 enum App {
     PLAYER("player", "Drift Player", "app.drift.player.solo", "Drift",
-            "DriftPlayer.apk", "downloads", "283a0a967a18c274e8662bae2dc29966f2d4d1c9",
+            "DriftPlayer.apk", "downloads", "7685dfd75e9e582b14fae37f57f5f3e78b9573d9",
             "2b8cc65b901347c43f8d2c35f84c78ffa3d7ecc44f9812f3999986624605d44e"),
+    // Never bundled or offered for first installs. The two editions share a signer, not a package.
+    TIMER("timer", "Drift Player Timer", "app.drift.player", "Drift",
+            "Drift.apk", "downloads", null, PLAYER.certificate),
     BILLS("bills", "WIMPD", "com.instantaxtion.wimpd", "WIMPD",
-            "downloads/WIMPD.apk", "main", "41fee65fbb677e3e78a847327d17e536c1a1b700",
+            "downloads/WIMPD.apk", "main", "6a44f337631614b3c1f6e34eebd71ed8a79ac5c8",
             "e87bc88d37921f080e412915d2fffa4c03850e54905c2f0a447f77eac66e2b9d"),
     HUNTERS("hunters", "Hunters Everything App", "com.instantaxtion.hunters", "Hunters-Apps",
             "downloads/Hunters-Everything-App.apk", "main", null, null),
@@ -24,6 +27,10 @@ enum App {
         this.branch = branch;
         this.bundledBlob = blob;
         this.certificate = certificate;
+    }
+
+    boolean allowsNewInstall() {
+        return this != TIMER && this != HUNTERS;
     }
 
     static boolean isUpdate(long installedCode, long availableCode) {

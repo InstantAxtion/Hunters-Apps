@@ -19,6 +19,17 @@ class GitHub {
     private static final String BINARY = "application/octet-stream";
     // One client per manual check. Stop querying the API once it refuses a request.
     private volatile ApiUnavailable blocked;
+    private String driftReleases;
+
+    // When both editions are installed, resolve their exact files from the same release list.
+    private synchronized String driftReleases(String url) throws IOException {
+        if (blocked != null) throw blocked;
+        if (driftReleases == null) {
+            try { driftReleases = json(url); }
+            catch (ApiUnavailable e) { blocked = e; throw e; }
+        }
+        return driftReleases;
+    }
 
     static class Problem extends IOException {
         Problem(String message) { super(message); }
@@ -47,7 +58,8 @@ class GitHub {
         if (blocked == null) {
             try {
                 String url = API + a.repo + "/releases?per_page=20";
-                remote = resolve(a, new JSONArray(json(url)));
+                String releases = a == App.PLAYER || a == App.TIMER ? driftReleases(url) : json(url);
+                remote = resolve(a, new JSONArray(releases));
                 return download(remote, cachedKey, tmp);
             } catch (ApiUnavailable e) {
                 blocked = e;
@@ -57,6 +69,28 @@ class GitHub {
         if (a.branch == null) throw blocked;
         // If an asset request was denied, still require its published checksum.
         return download(publicFile(a, remote == null ? null : remote.sha256), cachedKey, tmp);
+    }
+
+    // An independent, small, cache-busted release pointer for phones seeing an old API response.
+    // Only accept a numeric release tag at our own repository and verify the APK digest.
+    String fetchHunters(long knownCode, String cachedKey, File tmp) throws Exception {
+        String repo = PUBLIC + App.HUNTERS.repo;
+        JSONObject info = null;
+        try {
+            info = new JSONObject(json(repo + "/refs/heads/main/downloads/latest.json?check="
+                    + System.currentTimeMillis()));
+        } catch (IOException | org.json.JSONException unavailable) {
+            // Existing release discovery works independently of the public pointer.
+        }
+        if (info != null && info.optLong("versionCode", -1) > knownCode) {
+            String tag = info.optString("tag");
+            String digest = info.optString("sha256");
+            if (tag.matches("v[0-9]+[.][0-9]+[.][0-9]+") && digest.matches("[a-f0-9]{64}")) {
+                String url = repo + "/refs/tags/" + tag + "/" + App.HUNTERS.path;
+                return download(new Remote(digest, url, digest), cachedKey, tmp);
+            }
+        }
+        return fetch(App.HUNTERS, cachedKey, tmp);
     }
 
     private static Remote publicFile(App a, String sha256) {
@@ -134,7 +168,7 @@ class GitHub {
         return etag.isEmpty() ? "" : prefix + etag;
     }
 
-    private String json(String url) throws Exception {
+    private String json(String url) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         get(url, "application/vnd.github+json", out, 3 * 1024 * 1024, null);
         return out.toString("UTF-8");
