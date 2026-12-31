@@ -135,7 +135,7 @@ public final class MainActivity extends Activity {
             try {
                 startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + getPackageName())), 42);
-            } catch (RuntimeException e) { pending = null; message("Allow Hunter’s to install apps in Settings."); }
+            } catch (RuntimeException e) { pending = null; message("Allow Hunters All in One App to install apps in Settings."); }
         });
     }
 

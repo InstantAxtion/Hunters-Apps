@@ -170,3 +170,6 @@ dialog .primary{margin-top:18px;width:100%}
  .feature .meta{font-size:12px}
  .actions button{padding:0 7px}
 }
+.brand span{line-height:1.05;text-align:left}
+.brand small{display:block;margin-top:4px;letter-spacing:.135em;font-size:.37em;text-transform:uppercase;color:var(--accent)}
+@media(max-width:700px){.brand small{font-size:9px;letter-spacing:.105em}}

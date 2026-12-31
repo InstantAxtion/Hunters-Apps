@@ -35,15 +35,15 @@ with sync_playwright() as p:
         assert page.locator("dialog").is_visible()
         page.get_by_label("Close").click()
         if width == 390:
-            for name in ("Drift Player", "WIMPD", "Hunter’s"):
-                if name == "Hunter’s":
+            for name in ("Drift Player", "WIMPD", "Hunters All in One App"):
+                if name == "Hunters All in One App":
                     page.get_by_text("Updates", exact=True).click()
                 with page.expect_download() as download:
                     page.get_by_role("button", name=f"Download {name}").first.click()
                 data = download.value.path().read_bytes()
                 filename = download.value.suggested_filename
                 with ZipFile(serve.APK) as z:
-                    target = serve.APK.read_bytes() if name == "Hunter’s" else z.read(f"assets/downloads/{filename}")
+                    target = serve.APK.read_bytes() if name == "Hunters All in One App" else z.read(f"assets/downloads/{filename}")
                 assert data == target
                 print("Verified download", filename, hashlib.sha256(data).hexdigest())
         page.close()
@@ -65,7 +65,7 @@ with sync_playwright() as p:
     page.locator("nav button").last.click()
     page.get_by_text("Check now").click()
     assert page.evaluate("window.checked")
-    for name, key in (("WIMPD","bills"),("Hunter’s","hunters")):
+    for name, key in (("WIMPD","bills"),("Hunters All in One App","hunters")):
         page.get_by_role("button", name="Update " + name, exact=True).click()
         assert page.evaluate("window.selected") == key
     page.get_by_label("Settings").click()

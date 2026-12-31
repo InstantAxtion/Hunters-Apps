@@ -73,7 +73,7 @@ public final class InstallResult extends BroadcastReceiver {
             else if (!background)
                 Toast.makeText(context, app.label + " was not installed.", Toast.LENGTH_LONG).show();
             else if (status != PackageInstaller.STATUS_FAILURE_ABORTED)
-                notify(context, app, null, "Open Hunter’s to review this update");
+                notify(context, app, null, "Open Hunters All in One App to review this update");
             Library library = Library.get(context);
             library.io.execute(library::publish);
         }

@@ -16,7 +16,7 @@ const catalog = {
     name: 'Account Security', category: 'Security',
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunter’s', category: 'App library', file: 'Hunters.apk', version: '1.0.0' }
+  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters.apk', version: '1.0.1' }
 };
 const ids = ['player','bills','vault'];
 const phone = window.Hunters;
@@ -73,12 +73,12 @@ function drawUpdates() {
   $('#badge').textContent = count || '';
   $('#github').classList.toggle('connected',!!state.connected);
   if (page !== 'updates') return;
-  const status = !phone ? 'Install Hunter’s on Android for automatic updates.' :
-    !state.connected ? 'Connect GitHub to check private releases for Hunter’s and your apps.' :
+  const status = !phone ? 'Install Hunters All in One App on Android for automatic updates.' :
+    !state.connected ? 'Connect GitHub to check private releases for Hunters All in One App and your apps.' :
     state.checking ? 'Checking GitHub…' :
     state.checked ? 'Last check · ' + new Date(state.checked).toLocaleString() : 'Ready to check GitHub.';
   $('#updates').innerHTML = `<h2>Updates</h2>
-    <div class="panel"><div class="line"><div><h3>${phone ? 'Automatic updates' : 'Hunter’s for Android'}</h3>
+    <div class="panel"><div class="line"><div><h3>${phone ? 'Automatic updates' : 'Hunters All in One App for Android'}</h3>
       <p>${status}</p></div>${!phone ? action('hunters', true) :
       state.connected ? '<button class="primary" id="check" '+(state.checking?'disabled':'')+'>Check now</button>' :
       '<button class="primary" data-connect>Connect GitHub</button>'}</div>
@@ -119,8 +119,8 @@ function settings() {
        ${state.connected ? '<button class="secondary" style="margin-top:10px" id="forget">Disconnect</button>' : ''}` : action('hunters',true)}
     ${phone ? `<label class="row"><h3>Automatic updates</h3>
       <input type="checkbox" id="auto" ${state.auto ? 'checked' : ''}></label>
-      <p>Check on unmetered networks every 6 hours and update installed apps, including Hunter’s. Android may need your approval.</p>` : ''}
-    <div class="row"><h3>Hunter’s</h3>${meta(app('hunters'))}</div>`);
+      <p>Check on unmetered networks every 6 hours and update installed apps, including Hunters All in One App. Android may need your approval.</p>` : ''}
+    <div class="row"><h3>Hunters All in One App</h3>${meta(app('hunters'))}</div>`);
 }
 function showMessage(t) {
   clearTimeout(messageTimer);
@@ -159,7 +159,7 @@ document.addEventListener('click', e => {
   if (b.hasAttribute('data-waiting')) {
     const item = app(b.dataset.waiting);
     showDialog(item.name, item.issue ? '<p>'+escapeText(item.issue)+'</p>' :
-      '<p>There’s no signed APK available yet. Hunter’s will check for the next release when GitHub is connected.</p>');
+      '<p>There’s no signed APK available yet. Hunters All in One App will check for the next release when GitHub is connected.</p>');
   }
   if (b.hasAttribute('data-connect')) { dialog.close(); phone.connect(); }
   if (b.id === 'check') phone.check();
