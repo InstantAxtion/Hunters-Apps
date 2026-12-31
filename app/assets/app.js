@@ -8,8 +8,8 @@ const platforms = {
 const catalog = {
   player: {
     name: 'Drift Player', category: 'Media', platforms: ['android'],
-    summary: 'Float a video over other apps and save your place.',
-    feature: 'Play videos over other apps or keep listening with your screen off.',
+    summary: 'An external video player for Stremio.',
+    feature: 'Watch movies and shows from Stremio in full screen or picture-in-picture.',
     file: 'DriftPlayer.apk', version: '2.11', size: 5209359
   },
   bills: {
@@ -22,7 +22,7 @@ const catalog = {
     name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.1.1' }
+  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.1.2' }
 };
 const bundled = ['player','bills'];
 const phone = window.Hunters;

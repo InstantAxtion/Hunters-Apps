@@ -44,6 +44,11 @@ with sync_playwright() as p:
         assert accents["player"] != accents["bills"]
         feature_color = "getComputedStyle(document.querySelector('#featured button')).backgroundColor"
         assert page.evaluate(feature_color) == accents["player"]
+        assert "Stremio" in page.locator("#featured p").inner_text()
+        page.get_by_label("Search apps").fill("stremio")
+        assert page.locator("article h3").all_inner_texts() == ["Drift Player"]
+        assert "video player for Stremio" in page.locator("article p").inner_text()
+        page.get_by_label("Search apps").clear()
         page.get_by_label("Next featured app").click()
         assert page.locator("h1").inner_text() == "WIMPD"
         assert page.evaluate(feature_color) == accents["bills"]
@@ -78,7 +83,7 @@ with sync_playwright() as p:
     page.add_init_script("""window.checks = 0; window.Hunters = {
         state: () => JSON.stringify({apps:{
             player:{installed:'2.10'}, bills:{installed:'1.0.0', update:true},
-            hunters:{installed:'1.1.0',update:true,version:'1.1.1'},
+            hunters:{installed:'1.1.1',update:true,version:'1.1.2'},
             vault: window.checks ? {downloadable:true,version:'1.1.99',size:8650000} : {installed:'1.0.0',downloadable:false}
         }}),
         select: id => window.selected=id, check: () => { window.checks++; refresh(); }
@@ -91,7 +96,7 @@ with sync_playwright() as p:
     assert "Account Security" not in page.locator("#cards").inner_text()
     page.locator("nav button").last.click()
     assert "Account Security" not in page.locator("#updates").inner_text()
-    assert "v1.1.0 → v1.1.1" in page.locator("#updates").inner_text()
+    assert "v1.1.1 → v1.1.2" in page.locator("#updates").inner_text()
     assert "Connect GitHub" not in page.locator("body").inner_text()
     assert page.locator("#updates .platform").all_inner_texts() == ["Android"] * 3
     assert page.evaluate("window.checks") == 0

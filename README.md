@@ -10,7 +10,7 @@ Install the APK on Android 8 or later with an up-to-date Android System WebView.
 
 | App | What it does | Stable release asset |
 | --- | --- | --- |
-| Drift Player | Watch videos, listen with the screen off and resume playback. Only the timer-free edition is available to download. | `DriftPlayer.apk` |
+| Drift Player | An external video player for Stremio with picture-in-picture and saved playback progress. Only the timer-free edition is available to download. | `DriftPlayer.apk` |
 | WIMPD | Track recurring bills and receive reminders before payments are due. | `WIMPD.apk` |
 | Hunters Everything App | Browse the library, install apps and check for updates. | `Hunters-Everything-App.apk` |
 
