@@ -1,22 +1,29 @@
 const $ = s => document.querySelector(s);
+const platforms = {
+  android8: {label: 'Android 8+', icon: 'phone'},
+  android: {label: 'Android', icon: 'phone'},
+  windows: {label: 'Windows', icon: 'desktop'},
+  web: {label: 'Web', icon: 'globe'},
+  iphone: {label: 'iPhone', icon: 'phone'}
+};
 const catalog = {
   player: {
-    name: 'Drift Player', category: 'Media',
+    name: 'Drift Player', category: 'Media', platforms: ['android8'],
     summary: 'Play videos with picture-in-picture, background audio, and saved progress.',
     feature: 'Watch your videos in picture-in-picture or keep listening with the screen off.',
     file: 'DriftPlayer.apk', version: '2.10', size: 5209359
   },
   bills: {
-    name: 'WIMPD', category: 'Finance',
+    name: 'WIMPD', category: 'Finance', platforms: ['android8'],
     summary: 'Track recurring bills, mark payments as paid, and get due date reminders.',
     feature: 'Stay ahead of monthly bills with offline payment tracking and timely reminders.',
     file: 'WIMPD.apk', version: '1.1.0', size: 275436
   },
   vault: {
-    name: 'Account Security', category: 'Security',
+    name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters-All-in-One-App.apk', version: '1.0.7' }
+  hunters: { name: 'Hunters All in One App', category: 'App library', platforms: ['android8'], file: 'Hunters-All-in-One-App.apk', version: '1.0.8' }
 };
 const bundled = ['player','bills'];
 const phone = window.Hunters;
@@ -64,23 +71,30 @@ function action(id, primary = false) {
   const [symbol,label] = a.update ? ['refresh','Update'] : a.installed ? ['open','Open'] : ['download','Download'];
   return `<button class="${primary ? 'primary' : 'secondary'}" data-app="${id}" aria-label="${label} ${a.name}">${icon(symbol)}${label}</button>`;
 }
+function availability(a) {
+  const supported = a.platforms.map(key => platforms[key]);
+  const labels = supported.map(p => p.label).join(', ');
+  return `<span class="platforms" role="group" aria-label="Available on ${labels}">${supported.map(p =>
+    `<span class="platform">${icon(p.icon)}${p.label}</span>`).join('')}</span>`;
+}
 function drawHero() {
   const id = ordered(bundled)[slide], a = app(id);
   $('#hero').classList.toggle('purple', id === 'bills');
+  $('#featured-platforms').innerHTML = availability(a);
   $('#featured').innerHTML = `<h1>${a.name}</h1><p>${a.feature}</p><div class="row">${action(id,true)}${meta(a)}</div>`;
 }
 function drawCards() {
   const q = search.value.trim().toLowerCase();
   const visible = catalogIds().filter(id => {
     const a = app(id);
-    return [a.name, a.category, a.summary].join(' ').toLowerCase().includes(q);
+    return [a.name, a.category, a.summary, ...a.platforms.map(key => platforms[key].label)].join(' ').toLowerCase().includes(q);
   });
   const order = $('#sort').value;
   $('.sort').classList.toggle('active',order !== 'default');
   $('#count').textContent = visible.length;
   $('#cards').innerHTML = ordered(visible, order).map(id => {
     const a = app(id);
-    return `<article><div class="title">${artwork(id)}<div><h3>${a.name}</h3><small>${a.category}</small></div></div>
+    return `<article><div class="title">${artwork(id)}<div><h3>${a.name}</h3><div class="facts"><small>${a.category}</small>${availability(a)}</div></div></div>
       <p>${a.summary}</p><div class="actions">${meta(a)}${action(id)}</div></article>`;
   }).join('') || '<div class="empty"><h3>No matching apps</h3><button class="secondary" id="clear">Clear search</button></div>';
 }
@@ -102,7 +116,7 @@ function drawUpdates() {
       const a = app(id);
       const detail = a.timerOnly ? timerStatus :
         a.update ? 'v' + escapeText(a.installed) + ' → v' + escapeText(a.version) : a.installed ? 'Installed · v' + escapeText(a.installed) : a.version ? 'Available · v' + escapeText(a.version) : 'Waiting for a signed release';
-      return `<div class="row"><div class="title">${artwork(id)}<div><h3>${a.name}</h3><small>${detail}</small>
+      return `<div class="row"><div class="title">${artwork(id)}<div><h3>${a.name}</h3><small>${detail}</small>${availability(a)}
         ${a.issue ? '<p>'+escapeText(a.issue)+'</p>' : ''}</div></div>
         ${id === 'hunters' && !a.update ? '' : action(id)}</div>`;
     }).join('')}</div>`;

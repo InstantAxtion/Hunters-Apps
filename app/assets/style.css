@@ -65,6 +65,14 @@ h3{font-size:21px;font-weight:730;line-height:1.2;letter-spacing:-.6px}
 .title small{display:block;color:var(--muted);font-size:14px;margin-top:5px;font-weight:500}
 p{color:#b6bfce;line-height:1.55;font-size:15px}
 article p{margin:19px 0 22px;flex:1}
+.facts,.platforms,.platform{display:flex;align-items:center}
+.facts,.platforms{flex-wrap:wrap;gap:5px 9px}
+.facts,.panel .platforms{margin-top:6px}
+.title .facts small{margin:0}
+.platform{gap:4px;font-weight:600;color:#93e9d9;font-size:12px;line-height:1.35;letter-spacing:0;text-transform:none;white-space:nowrap}
+.platform .icon{width:14px;height:14px}
+#featured-platforms{margin-left:4px;padding-left:12px;border-left:1px solid #ccfaff66}
+.eyebrow .platform{color:#e0fffa}
 .actions{border-top:1px solid var(--line);padding-top:18px;gap:6px}
 .secondary{background:#193631;color:var(--accent)}
 .secondary:hover{background:#215047}
@@ -151,6 +159,11 @@ dialog .primary{margin-top:18px;width:100%}
  .actions{grid-area:1/2;min-width:0;gap:4px}
  .actions .secondary,.waiting{min-height:36px;padding:0 11px;gap:6px;font-size:12px;border-radius:11px}
  .actions .meta{font-size:10px;gap:5px}
+ .platform{font-size:11px;gap:3px}
+ .platform .icon{width:13px;height:13px}
+ .facts,.platforms{gap:3px 7px}
+ .facts,.panel .platforms{margin-top:4px}
+ #featured-platforms{padding-left:9px;margin-left:3px}
  .panel{padding:17px}
  .panel .line{align-items:flex-start;flex-direction:column}
  .panel .row{gap:6px}

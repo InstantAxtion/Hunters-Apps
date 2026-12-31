@@ -27,6 +27,9 @@ with sync_playwright() as p:
         assert page.locator("article").count() == 2
         assert page.locator("#count").inner_text() == "2"
         assert page.locator("article .art").count() == 2
+        assert page.locator("#featured-platforms .platform").inner_text() == "Android 8+"
+        assert page.locator("article .platform").all_inner_texts() == ["Android 8+", "Android 8+"]
+        assert page.locator("article").get_by_role("group", name="Available on Android 8+").count() == 2
         assert page.locator("#brand-mark .symbol").count() == 1
         assert "Account Security" not in page.locator("body").inner_text()
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
@@ -62,7 +65,7 @@ with sync_playwright() as p:
     page.add_init_script("""window.checks = 0; window.Hunters = {
         state: () => JSON.stringify({apps:{
             player:{installed:'2.10'}, bills:{installed:'1.0.0', update:true},
-            hunters:{installed:'1.0.6',update:true,version:'1.0.7'},
+            hunters:{installed:'1.0.7',update:true,version:'1.0.8'},
             vault: window.checks ? {downloadable:true,version:'1.0.99',size:8650000} : {installed:'1.0.0',downloadable:false}
         }}),
         select: id => window.selected=id, check: () => { window.checks++; refresh(); }
@@ -75,8 +78,9 @@ with sync_playwright() as p:
     assert "Account Security" not in page.locator("#cards").inner_text()
     page.locator("nav button").last.click()
     assert "Account Security" not in page.locator("#updates").inner_text()
-    assert "v1.0.6 → v1.0.7" in page.locator("#updates").inner_text()
+    assert "v1.0.7 → v1.0.8" in page.locator("#updates").inner_text()
     assert "Connect GitHub" not in page.locator("body").inner_text()
+    assert page.locator("#updates .platform").all_inner_texts() == ["Android 8+"] * 3
     assert page.evaluate("window.checks") == 0
     page.get_by_role("button", name="Check now", exact=True).click()
     assert page.evaluate("window.checks") == 1
@@ -89,6 +93,10 @@ with sync_playwright() as p:
     assert page.locator("article").count() == 3
     assert page.locator("#count").inner_text() == "3"
     assert page.get_by_label("Download Account Security").is_visible()
+    page.get_by_label("Search apps").fill("windows")
+    assert page.locator("article h3").all_inner_texts() == ["Account Security"]
+    assert page.locator("article .platform").all_inner_texts() == ["Android", "Windows"]
+    page.get_by_label("Search apps").fill("")
     cards = page.locator("article h3")
     for order in ("name", "size", "default"):
         page.get_by_label("Sort apps").select_option(order)
@@ -108,7 +116,7 @@ with sync_playwright() as p:
     # Model a fresh Android snapshot after WIMPD updates and Drift Player is removed.
     page.evaluate("""() => {
         window.Hunters.state = () => JSON.stringify({apps:{
-            hunters:{installed:'1.0.7'}, bills:{installed:'1.1.0'},
+            hunters:{installed:'1.0.8'}, bills:{installed:'1.1.0'},
             vault:{version:'1.1', installed:'1.0', downloadable:true, update:true}
         }});
         refresh();
@@ -126,7 +134,7 @@ with sync_playwright() as p:
     page.evaluate("""() => {
         window.player = {installed:'1.0', version:'1.0', timerOnly:true, downloadable:false, update:false};
         window.Hunters.state = () => JSON.stringify({apps:{
-            player:window.player, hunters:{installed:'1.0.7'}
+            player:window.player, hunters:{installed:'1.0.8'}
         }});
         refresh();
     }""")

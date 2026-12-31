@@ -88,6 +88,9 @@ function artwork(app, key = app) {
 
 function icon(name) {
   const paths = {
+    phone:'<rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10.5 18.5h3"/>',
+    desktop:'<rect x="2" y="3" width="20" height="14" rx="2.5"/><path d="M12 17v4m-4 0h8"/>',
+    globe:'<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/>',
     apps:'<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
     refresh:'<path d="M21 10a9 9 0 0 0-15-4l-3 4m0-6v6h6m-6 4a9 9 0 0 0 15 4l3-4m0 6v-6h-6"/>',
     gear:'<path d="M10 2h4l.7 2.7 2.1 1.2 2.7-.7 2 3.5-1.9 2v2.6l1.9 2-2 3.5-2.7-.7-2.1 1.2L14 22h-4l-.7-2.7-2.1-1.2-2.7.7-2-3.5 1.9-2v-2.6l-1.9-2 2-3.5 2.7.7 2.1-1.2Z"/><circle cx="12" cy="12" r="3.4"/>',

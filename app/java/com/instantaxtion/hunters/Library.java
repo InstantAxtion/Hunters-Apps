@@ -201,12 +201,9 @@ final class Library {
                 if (a == App.PLAYER && isTimer(installed(a))) continue;
                 File tmp = temp(a);
                 try {
-                    GitHub.Remote remote = github.latest(a);
-                    if (remote == null) continue;
-                    if (!remote.key.equals(prefs.getString(a.id, "")) || !cached(a).isFile()) {
-                        github.download(remote, tmp);
-                        accept(a, tmp, remote.key);
-                    }
+                    String cachedKey = cached(a).isFile() ? prefs.getString(a.id, "") : "";
+                    String key = github.fetch(a, cachedKey, tmp);
+                    if (key != null) accept(a, tmp, key);
                 } catch (GitHub.Problem e) { issues.put(a, e.getMessage()); }
                 catch (Exception e) { issues.put(a, "Check failed. Try again when online."); }
                 finally { tmp.delete(); }

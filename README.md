@@ -18,6 +18,8 @@ If only the official Drift edition with timers is installed, the existing Drift 
 
 Account Security is hidden until a manual check downloads and verifies a signed `Hunters-Account-Security-System-Android.apk` from a stable release. The catalog uses an explicit list of packages. Games and unrelated repositories are excluded. Adding another app requires a catalog change.
 
+The featured app, catalog cards and Updates list show each app’s supported platforms. Search by platform name to filter the catalog. Hunters installs Android APKs only. Platform labels are maintained in `app/assets/app.js` as other editions become available.
+
 The Apps and Updates lists show available updates first, then installed apps, then other downloads. Name and size sorting apply within each group.
 
 ## Manual updates
@@ -25,6 +27,8 @@ The Apps and Updates lists show available updates first, then installed apps, th
 Use **Updates → Check now** in version 1.0.3 or newer. On older versions, install the APK above over your existing app.
 
 Open **Updates → Check now** to check public releases for this manager and the listed apps. The check downloads changed APKs for verification. Tap **Update** next to each app you want to install and confirm in Android. No GitHub account is required. The manager cancels its old scheduled job on upgrade and never checks or installs updates in the background.
+
+If GitHub denies or limits API requests, version 1.0.8 and newer stop using the API for that check and try the public stable APK paths for Hunters, Drift Player and WIMPD. Android package and signing checks still apply. Account Security always requires verified release metadata. If an earlier version cannot check for updates, use the Android download link above to install the new version over it.
 
 An update must have the expected package ID, a compatible signing certificate and a higher Android version code. Never uninstall an app just to work around a failed update. This could erase local data. Existing vault users should back up their data and follow the [vault migration instructions](https://github.com/InstantAxtion/Account-information-saver) before switching signing keys.
 
@@ -48,11 +52,12 @@ Keep the original `hunters.p12` and `signing.pass` together in a protected direc
 ./build.sh                    # signed output in build/Hunters-All-in-One-App.apk
 tests/updates.sh              # stable release selection tests, requires Maven Central once
 tests/updates.sh live         # resolve and verify live APKs via public HTTPS
+tests/updates.sh verify-release  # compare public fallback files and the published APK
 python3 tests/ui.py           # Python Playwright and /usr/bin/chromium
 python3 serve.py              # local browser catalog on port 8080 using downloads/Hunters-All-in-One-App.apk
 ```
 
-For a Hunters All in One App release, increment versionCode and versionName in app/AndroidManifest.xml and the web fallback version in app/assets/app.js. Build with the original key, check the signer below, then copy build/Hunters-All-in-One-App.apk to downloads/Hunters-All-in-One-App.apk. Commit the reviewed source and APK to main and either attach the APK or link to the tagged file from the stable release notes using the exact URL format https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.7/downloads/Hunters-All-in-One-App.apk with the new tag. Run `tests/updates.sh verify-release` to compare the live self-update with the checked-in file. The browser preview tests the catalog and bundled downloads. Confirm installation on Android.
+For a Hunters All in One App release, increment versionCode and versionName in app/AndroidManifest.xml and the web fallback version in app/assets/app.js. Build with the original key, check the signer below, then copy build/Hunters-All-in-One-App.apk to downloads/Hunters-All-in-One-App.apk. Commit the reviewed source and APK to main and either attach the APK or link to the tagged file from the stable release notes using the exact URL format https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.8/downloads/Hunters-All-in-One-App.apk with the new tag. Run `tests/updates.sh verify-release` to compare the live self-update with the checked-in file. The browser preview tests the catalog and bundled downloads. Confirm installation on Android.
 
 Hunters All in One App signing certificate SHA-256
 

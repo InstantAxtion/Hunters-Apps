@@ -15,7 +15,7 @@ public class Updates {
 
     public static void main(String[] args) throws Exception {
         GitHub fixture = new GitHub() {
-            @Override void get(String url, String accept, OutputStream out, int limit) {
+            @Override String get(String url, String accept, OutputStream out, int limit, String validator) {
                 throw new AssertionError("Unexpected request: " + url);
             }
         };
@@ -43,13 +43,16 @@ public class Updates {
                 .put("published_at","2026-12-17T00:00:00Z"))) == null;
         String sha = "e".repeat(40);
         String base = "https://github.com/InstantAxtion/Drift/raw/" + sha + "/";
-        assert GitHub.linkedPath(App.PLAYER, base + "Drift.apk", "v2").equals(App.PLAYER.path);
-        assert GitHub.linkedPath(App.PLAYER, base + "DriftPlayer.apk", "v2").equals("DriftPlayer.apk?ref=" + sha);
-        assert GitHub.linkedPath(App.BILLS, "https://github.com/InstantAxtion/WIMPD/raw/refs/tags/v1.1.0/downloads/WIMPD.apk", "v1.1.0")
-                .equals("downloads/WIMPD.apk?ref=v1.1.0");
-        String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.7/downloads/Hunters-All-in-One-App.apk";
-        assert GitHub.linkedPath(App.HUNTERS, managerLink, "v1.0.7").equals("downloads/Hunters-All-in-One-App.apk?ref=v1.0.7");
-        assert App.isUpdate(7, 8);
+        String raw = "https://raw.githubusercontent.com/InstantAxtion/";
+        assert GitHub.linkedUrl(App.PLAYER, base + "Drift.apk", "v2") == null;
+        assert GitHub.linkedUrl(App.PLAYER, base + "DriftPlayer.apk", "v2").equals(raw + "Drift/" + sha + "/DriftPlayer.apk");
+        assert GitHub.linkedUrl(App.BILLS, "https://github.com/InstantAxtion/WIMPD/raw/refs/tags/v1.1.0/downloads/WIMPD.apk", "v1.1.0")
+                .equals(raw + "WIMPD/refs/tags/v1.1.0/downloads/WIMPD.apk");
+        String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.8/downloads/Hunters-All-in-One-App.apk";
+        assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.0.8").equals(raw + "Hunters-Apps/refs/tags/v1.0.8/downloads/Hunters-All-in-One-App.apk");
+        assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.0.7") == null;
+        fallbackTests();
+        assert App.isUpdate(8, 9);
         assert !App.isUpdate(3, 3);
         assert !App.isUpdate(3, 2);
         assert !App.isUpdate(-1, 3);
@@ -62,19 +65,102 @@ public class Updates {
             System.setProperty("https.proxyPort", Integer.toString(uri.getPort() > 0 ? uri.getPort() : 80));
         }
         GitHub live = new GitHub();
+        Limited limited = new Limited();
         for (App a : App.values()) {
             if (a == App.HUNTERS && args[0].equals("before-release")) continue;
-            GitHub.Remote remote = live.latest(a);
-            if (remote == null) {
+            File apk = new File("build/" + a.id + "-live.apk");
+            String key = live.fetch(a, "", apk);
+            if (key == null) {
                 assert a == App.VAULT;
                 System.out.println(a.label + ": no signed release yet");
                 continue;
             }
-            File apk = new File("build/" + a.id + "-live.apk");
-            live.download(remote, apk);
-            System.out.println(a.label + ": downloaded " + remote.key + " (" + apk.length() + " bytes)");
+            System.out.println(a.label + ": downloaded " + key + " (" + apk.length() + " bytes)");
             if (a == App.HUNTERS && args[0].equals("verify-release"))
                 assert Files.mismatch(apk.toPath(), Path.of("downloads/Hunters-All-in-One-App.apk")) == -1;
+            if (a != App.VAULT && args[0].equals("verify-release")) {
+                File fallback = new File("build/" + a.id + "-public.apk");
+                assert limited.fetch(a, "", fallback) != null;
+                assert Files.mismatch(apk.toPath(), fallback.toPath()) == -1 : a.label;
+                assert limited.attempts == 1;
+                System.out.println("Public APK matches with API blocked: " + a.label);
+            }
         }
+    }
+
+    // Exercise the real public file hosts while simulating an exhausted API quota.
+    static class Limited extends GitHub {
+        int attempts;
+        @Override String get(String url, String accept, OutputStream out, int limit, String validator) throws IOException {
+            if (url.startsWith("https://api.github.com/")) {
+                attempts++;
+                throw new ApiUnavailable(429);
+            }
+            return super.get(url, accept, out, limit, validator);
+        }
+    }
+
+    static void fallbackTests() throws Exception {
+        File tmp = new File("build/tests/test-download.apk");
+        Map<App,String> paths = Map.of(
+            App.PLAYER, "Drift/refs/heads/downloads/DriftPlayer.apk",
+            App.BILLS, "WIMPD/refs/heads/main/downloads/WIMPD.apk",
+            App.HUNTERS, "Hunters-Apps/refs/heads/main/downloads/Hunters-All-in-One-App.apk");
+        for (int status : new int[]{403, 429}) {
+            class Blocked extends GitHub {
+                int attempts;
+                String expected;
+                @Override String get(String url, String accept, OutputStream out, int limit, String validator) throws IOException {
+                    if (url.startsWith("https://api.github.com/")) {
+                        attempts++;
+                        throw new ApiUnavailable(status);
+                    }
+                    assert url.equals("https://raw.githubusercontent.com/InstantAxtion/" + expected) : url;
+                    if (validator != null) {
+                        assert validator.equals("test-tag");
+                        return null; // HTTP 304
+                    }
+                    out.write(42);
+                    return "test-tag";
+                }
+            }
+            Blocked limited = new Blocked();
+            for (App app : App.values()) {
+                limited.expected = paths.get(app);
+                if (app == App.VAULT) {
+                    try {
+                        limited.fetch(app, "", tmp);
+                        throw new AssertionError("Vault must require a release");
+                    } catch (GitHub.ApiUnavailable expected) {}
+                    continue;
+                }
+                String key = limited.fetch(app, "", tmp);
+                assert key.equals("etag:test-tag") && tmp.length() == 1;
+                assert limited.fetch(app, key, tmp) == null;
+            }
+            assert limited.attempts == 1;
+        }
+        // An asset denial cannot turn off the checksum check on the public APK.
+        GitHub assetLimited = new GitHub() {
+            @Override String get(String url, String accept, OutputStream out, int limit, String validator) throws IOException {
+                if (url.contains("/releases?")) {
+                    out.write(new JSONArray().put(release("Hunters-All-in-One-App.apk", 7)).toString().getBytes("UTF-8"));
+                } else if (url.endsWith("/releases/assets/7")) {
+                    throw new ApiUnavailable(403);
+                } else {
+                    assert validator == null;
+                    out.write(42);
+                }
+                return "";
+            }
+        };
+        try {
+            assetLimited.fetch(App.HUNTERS, "etag:previous", tmp);
+            throw new AssertionError("Incorrect checksum accepted");
+        } catch (GitHub.Problem expected) {
+            assert expected.getMessage().equals("Release checksum mismatch.");
+        }
+        Files.deleteIfExists(tmp.toPath());
+        System.out.println("403, 429, conditional downloads, vault isolation and checksum tests passed.");
     }
 }
