@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** Restore the schedule and remove legacy credentials even before the next launch. */
+/** Cancel the old schedule and remove legacy credentials even before the next launch. */
 public final class OnUpgrade extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) return;

@@ -1,8 +1,6 @@
 package com.instantaxtion.hunters;
 
-import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
@@ -33,13 +31,15 @@ final class Library {
     volatile String snapshot = "{\"apps\":{}}";
     volatile Runnable listener;
     private boolean checking;
-    private static final int JOB = 982;
+    private static final int LEGACY_JOB = 982;
 
     private Library(Context context) {
         this.context = context;
         pm = context.getPackageManager();
         prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE);
         io.execute(() -> {
+            context.getSystemService(JobScheduler.class).cancel(LEGACY_JOB);
+            prefs.edit().remove("auto").remove("askedNotifications").apply();
             removeLegacyCredentials();
             for (App a : App.values()) {
                 if (a.bundledBlob == null) continue;
@@ -56,19 +56,12 @@ final class Library {
                 } catch (Exception e) { issues.put(a, "Could not verify bundled APK."); }
                 finally { tmp.delete(); }
             }
-            automatic(auto());
+            publish();
         });
     }
 
     private File temp(App a) { return new File(context.getFilesDir(), a.id + "-new.apk"); }
     private File cached(App a) { return new File(context.getFilesDir(), a.id + ".apk"); }
-    private boolean auto() { return prefs.getBoolean("auto", true); }
-    boolean askForNotifications() {
-        if (Build.VERSION.SDK_INT < 33 || !auto() || prefs.getBoolean("askedNotifications", false)) return false;
-        prefs.edit().putBoolean("askedNotifications", true).apply();
-        return true;
-    }
-
     private void removeLegacyCredentials() {
         if (!prefs.contains("token") && !prefs.contains("iv")) return;
         // Remove the encrypted value before touching Keystore, even if the old key is unavailable.
@@ -145,7 +138,7 @@ final class Library {
                 if (issues.containsKey(a)) item.put("issue", issues.get(a));
                 apps.put(a.id, item);
             }
-            snapshot = new JSONObject().put("apps", apps).put("auto", auto())
+            snapshot = new JSONObject().put("apps", apps)
                     .put("checking", checking).put("checked", prefs.getLong("checked",0)).toString();
             Runnable r = listener;
             if (r != null) r.run();
@@ -165,35 +158,18 @@ final class Library {
                     activity.requestInstall(a);
                 } else {
                     activity.message("Preparing " + a.label + "…");
-                    InstallResult.install(context, a, cached(a), false);
+                    InstallResult.install(context, a, cached(a));
                 }
             } catch (Exception e) { activity.message("Couldn’t install. Check storage, signature and permissions."); }
         });
     }
 
-    void automatic(boolean enabled) {
-        prefs.edit().putBoolean("auto", enabled).apply();
-        JobScheduler scheduler = context.getSystemService(JobScheduler.class);
-        // Replacing an existing job on each launch would postpone its next check.
-        if (!enabled) scheduler.cancel(JOB);
-        else if (scheduler.getPendingJob(JOB) == null) {
-            JobInfo job = new JobInfo.Builder(JOB, new ComponentName(context, UpdateJob.class))
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
-                    .setPeriodic(6 * 60 * 60 * 1000L).setPersisted(true).build();
-            if (scheduler.schedule(job) != JobScheduler.RESULT_SUCCESS)
-                prefs.edit().putBoolean("auto", false).apply();
-        }
-        publish();
-    }
-
-    void sync(UpdateJob job) {
-        if (job != null && (!auto() || job.stopped)) return;
+    void checkForUpdates() {
         checking = true;
         publish();
         try {
             GitHub github = new GitHub();
             for (App a : App.values()) {
-                if (job != null && job.stopped) return;
                 issues.remove(a);
                 File tmp = temp(a);
                 try {
@@ -203,12 +179,6 @@ final class Library {
                         github.download(remote, tmp);
                         accept(a, tmp, remote.key);
                     }
-                    if (job == null || job.stopped) continue;
-                    PackageInfo current = installed(a);
-                    if (!App.isUpdate(code(current), code(available(a)))) continue;
-                    if (pm.canRequestPackageInstalls() && Build.VERSION.SDK_INT >= 31)
-                        InstallResult.install(context, a, cached(a), true);
-                    else InstallResult.notify(context, a, null, "Update available");
                 } catch (GitHub.Problem e) { issues.put(a, e.getMessage()); }
                 catch (Exception e) { issues.put(a, "Check failed. Try again when online."); }
                 finally { tmp.delete(); }

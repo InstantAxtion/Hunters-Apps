@@ -83,7 +83,6 @@ dialog{margin:auto;width:min(92%,465px);color:inherit;padding:25px;box-shadow:0 
 dialog::backdrop{background:#02060bcc;backdrop-filter:blur(5px)}
 dialog h2{font-size:24px}
 dialog small{color:var(--muted)}
-dialog input{width:22px;height:22px;accent-color:var(--accent);flex-shrink:0}
 dialog .primary{margin-top:18px;width:100%}
 .empty{grid-column:1/-1;text-align:center;padding:50px 0}
 .empty button{margin:20px auto}

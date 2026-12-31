@@ -24,7 +24,7 @@ public class Updates {
                 case PLAYER -> "DriftPlayer.apk";
                 case BILLS -> "WIMPD.apk";
                 case VAULT -> "Hunters-Account-Security-System-Android.apk";
-                case HUNTERS -> "Hunters.apk";
+                case HUNTERS -> "Hunters-All-in-One-App.apk";
             };
             JSONArray list = new JSONArray()
                     .put(release(file,2).put("draft",true))
@@ -47,9 +47,9 @@ public class Updates {
         assert GitHub.linkedPath(App.PLAYER, base + "DriftPlayer.apk", "v2").equals("DriftPlayer.apk?ref=" + sha);
         assert GitHub.linkedPath(App.BILLS, "https://github.com/InstantAxtion/WIMPD/raw/refs/tags/v1.1.0/downloads/WIMPD.apk", "v1.1.0")
                 .equals("downloads/WIMPD.apk?ref=v1.1.0");
-        String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.2/downloads/Hunters.apk";
-        assert GitHub.linkedPath(App.HUNTERS, managerLink, "v1.0.2").equals("downloads/Hunters.apk?ref=v1.0.2");
-        assert App.isUpdate(2, 3);
+        String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.3/downloads/Hunters-All-in-One-App.apk";
+        assert GitHub.linkedPath(App.HUNTERS, managerLink, "v1.0.3").equals("downloads/Hunters-All-in-One-App.apk?ref=v1.0.3");
+        assert App.isUpdate(3, 4);
         assert !App.isUpdate(3, 3);
         assert !App.isUpdate(3, 2);
         assert !App.isUpdate(-1, 3);
@@ -74,7 +74,7 @@ public class Updates {
             live.download(remote, apk);
             System.out.println(a.label + ": downloaded " + remote.key + " (" + apk.length() + " bytes)");
             if (a == App.HUNTERS && args[0].equals("verify-release"))
-                assert Files.mismatch(apk.toPath(), Path.of("downloads/Hunters.apk")) == -1;
+                assert Files.mismatch(apk.toPath(), Path.of("downloads/Hunters-All-in-One-App.apk")) == -1;
         }
     }
 }

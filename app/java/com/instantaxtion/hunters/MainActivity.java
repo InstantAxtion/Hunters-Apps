@@ -22,14 +22,12 @@ public final class MainActivity extends Activity {
     private Library library;
     private App pending;
     static volatile boolean visible;
-    private boolean updates;
     private final Runnable onChange = () -> js("window.refresh && refresh()");
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         library = Library.get(this);
         if (saved != null && saved.containsKey("pending")) pending = App.find(saved.getString("pending"));
-        updates = getIntent().getBooleanExtra("updates", false);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(9,13,20));
         web.getSettings().setAllowFileAccess(false);
@@ -50,7 +48,6 @@ public final class MainActivity extends Activity {
         }
         setContentView(frame);
         web.loadUrl("https://hunters.invalid/index.html");
-        if (library.askForNotifications()) notifications();
     }
 
     private final class LocalAssets extends WebViewClient {
@@ -75,23 +72,13 @@ public final class MainActivity extends Activity {
         }
         @Override public void onPageFinished(WebView view, String url) {
             js("refresh()");
-            if (updates) { js("showPage('updates')"); updates = false; }
         }
     }
 
     private final class Bridge {
         @JavascriptInterface public String state() { return library.snapshot; }
         @JavascriptInterface public void select(String id) { library.select(App.find(id), MainActivity.this); }
-        @JavascriptInterface public void check() { library.io.execute(() -> library.sync(null)); }
-        @JavascriptInterface public void automatic(boolean enabled) {
-            library.io.execute(() -> library.automatic(enabled));
-            if (enabled) runOnUiThread(MainActivity.this::notifications);
-        }
-    }
-
-    private void notifications() {
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0)
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9);
+        @JavascriptInterface public void check() { library.io.execute(library::checkForUpdates); }
     }
 
     void js(String script) {
@@ -130,11 +117,6 @@ public final class MainActivity extends Activity {
             if (launch == null) message("Couldn’t open " + a.label);
             else startActivity(launch);
         });
-    }
-
-    @Override protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        if (intent.getBooleanExtra("updates", false)) js("showPage('updates')");
     }
 
     @Override protected void onResume() {

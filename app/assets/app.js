@@ -16,7 +16,7 @@ const catalog = {
     name: 'Account Security', category: 'Security',
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters.apk', version: '1.0.2' }
+  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters-All-in-One-App.apk', version: '1.0.3' }
 };
 const ids = ['player','bills','vault'];
 const phone = window.Hunters;
@@ -72,14 +72,14 @@ function drawUpdates() {
   $('#badge').hidden = count === 0;
   $('#badge').textContent = count || '';
   if (page !== 'updates') return;
-  const status = !phone ? 'Install Hunters All in One App on Android for automatic updates.' :
+  const status = !phone ? 'Install Hunters All in One App on Android to check for updates.' :
     state.checking ? 'Checking for new releases…' :
     state.checked ? 'Last check · ' + new Date(state.checked).toLocaleString() : 'Ready to check for updates.';
   $('#updates').innerHTML = `<h2>Updates</h2>
-    <div class="panel"><div class="line"><div><h3>${phone ? 'Automatic updates' : 'Hunters All in One App for Android'}</h3>
+    <div class="panel"><div class="line"><div><h3>${phone ? 'Manual updates' : 'Hunters All in One App for Android'}</h3>
       <p>${status}</p></div>${!phone ? action('hunters', true) :
       '<button class="primary" id="check" '+(state.checking?'disabled':'')+'>Check now</button>'}</div>
-      ${phone ? '<p>'+ (state.auto ? 'This app and your installed apps update on unmetered networks. Android may ask for approval.' : 'Automatic updates are off.') +'</p>' : ''}
+      ${phone ? '<p>Check now downloads changed APKs for verification. Tap Update to install each one.</p>' : ''}
     </div><div class="panel">${all.map(id => {
       const a = app(id);
       const detail = a.update ? 'v' + escapeText(a.installed) + ' → v' + escapeText(a.version) : a.installed ? 'Installed · v' + escapeText(a.installed) : a.version ? 'Available · v' + escapeText(a.version) : 'Waiting for a signed release';
@@ -111,10 +111,7 @@ function showDialog(title, body) {
 }
 function settings() {
   showDialog('Settings', `<div class="row"><h3>Hunters All in One App</h3>${meta(app('hunters'))}</div>
-    ${phone ? `<label class="row"><h3>Automatic updates</h3>
-      <input type="checkbox" id="auto" ${state.auto ? 'checked' : ''}></label>
-      <p>Check for updates to this app and installed apps every 6 hours on unmetered networks. Android may ask you to approve an installation.</p>` :
-      '<p>Install the Android app to get automatic updates.</p>' + action('hunters',true)}`);
+    ${phone ? '<p>Use Updates → Check now to check this app and the catalog. No background checks run.</p>' : action('hunters',true)}`);
 }
 function showMessage(t) {
   clearTimeout(messageTimer);
@@ -154,7 +151,7 @@ document.addEventListener('click', e => {
     showDialog(item.name, item.issue ? '<p>'+escapeText(item.issue)+'</p>' :
       '<p>There’s no signed APK available yet. The download will appear after the next check finds a signed release.</p>');
   }
-  if (b.id === 'check') phone.check();
+  if (b.id === 'check') { b.disabled = true; phone.check(); }
   if (b.dataset.app) {
     const id = b.dataset.app;
     if (phone) phone.select(id);
@@ -166,5 +163,4 @@ document.addEventListener('click', e => {
     }
   }
 });
-dialog.onchange = e => { if(e.target.id === 'auto') phone.automatic(e.target.checked); };
 render();

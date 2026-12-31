@@ -5,14 +5,14 @@ from zipfile import ZipFile
 import mimetypes
 
 ROOT = Path(__file__).resolve().parent
-APK = ROOT / "downloads/Hunters.apk"
+APK = ROOT / "downloads/Hunters-All-in-One-App.apk"
 
 
 class Catalog(BaseHTTPRequestHandler):
     def do_GET(self):
         name = self.path.split("?")[0].removeprefix("/") or "index.html"
         try:
-            if name == "downloads/Hunters.apk":
+            if name == "downloads/Hunters-All-in-One-App.apk":
                 data = APK.read_bytes()
             elif name in ("downloads/DriftPlayer.apk", "downloads/WIMPD.apk"):
                 with ZipFile(APK) as package:

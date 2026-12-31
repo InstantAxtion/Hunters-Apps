@@ -11,7 +11,7 @@ enum App {
     VAULT("vault", "Account Security", "com.accountvault.app", "Account-information-saver",
             "Hunters-Account-Security-System-Android.apk", null, null),
     HUNTERS("hunters", "Hunters All in One App", "com.instantaxtion.hunters", "Hunters-Apps",
-            "downloads/Hunters.apk?ref=main", null, null);
+            "downloads/Hunters-All-in-One-App.apk?ref=main", null, null);
 
     final String id, label, pkg, repo, path, bundledBlob, certificate;
 
