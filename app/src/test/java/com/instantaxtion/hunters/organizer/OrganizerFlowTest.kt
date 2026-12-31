@@ -66,7 +66,7 @@ class OrganizerFlowTest {
         if (Build.VERSION.SDK_INT != 35) return
         val dir = File("build/organizer-previews").apply { mkdirs() }
         val w = 780
-        val h = if (name == "widget") 270 else 1688
+        val h = when (name) { "widget" -> 270; "grid" -> 780; else -> 1688 }
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         v.layout(0, 0, w, h)
@@ -96,6 +96,32 @@ class OrganizerFlowTest {
         assertEquals(image.width, stored.width)
         assertEquals(image.height, stored.height)
         assertEquals(image.getPixel(3, 3), stored.getPixel(3, 3))
+    }
+
+    @Test fun pinningCreatesLauncherIntentsAndRejectsDuplicateAppAcrossLayouts() {
+        val c = RuntimeEnvironment.getApplication()
+        val manager = c.getSystemService(ShortcutManager::class.java)
+        val target = android.content.ComponentName(c, com.instantaxtion.hunters.MainActivity::class.java)
+        val app = Tile(null, listOf(target.flattenToString()))
+        shadowOf(manager).setIsRequestPinShortcutSupported(false)
+        assertNull(HomePins.pinned(c))
+        assertThrows(IllegalStateException::class.java) { HomePins.request(c, Surface.HOME, app, "Hunters") }
+        assertTrue(manager.pinnedShortcuts.isEmpty())
+        shadowOf(manager).setIsRequestPinShortcutSupported(true)
+        HomePins.request(c, Surface.HOME, app, "Hunters")
+        val launch = manager.pinnedShortcuts.single().intent!!
+        assertEquals(Intent.ACTION_MAIN, launch.action)
+        assertEquals(target, launch.component)
+        assertThrows(IllegalStateException::class.java) { HomePins.request(c, Surface.DRAWER, app, "Hunters") }
+        val folder = Tile("Work & travel", app.ids)
+        HomePins.request(c, Surface.DRAWER, folder, "Work & travel")
+        val entry = manager.pinnedShortcuts.single { it.id == HomePins.id(Surface.DRAWER, folder) }
+        assertEquals(OrganizerActivity::class.java.name, entry.intent!!.component!!.className)
+        assertTrue(entry.intent!!.getBooleanExtra("drawer", false))
+        assertEquals(folder.name, entry.intent!!.getStringExtra("folder"))
+        assertEquals(folder.name, entry.intent!!.data!!.lastPathSegment)
+        assertNotEquals(HomePins.id(Surface.HOME, folder), entry.id)
+        assertEquals(2, manager.pinnedShortcuts.size)
     }
 
     @Suppress("DEPRECATION")
@@ -139,6 +165,38 @@ class OrganizerFlowTest {
         val before = texts(host.getViewFor(id)).map { it.text.toString() }
         assertTrue(before.toString(), "Bank" in before)
         capture(a.shell, "start")
+        val pins = app.getSystemService(ShortcutManager::class.java)
+        shadowOf(pins).setIsRequestPinShortcutSupported(true)
+        click(a.shell, "Add to home screen")
+        assertEquals(Screen.PLACE, a.page)
+        click(a.shell, "Add 4 × 4 grid")
+        (ShadowAlertDialog.getLatestAlertDialog() as AlertDialog)
+            .getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+        drain()
+        assertTrue(HuntersWidget.ids(a, true).isEmpty())
+        host.setRequestPinAppWidgetSupported(false)
+        click(a.shell, "Add 4 × 4 grid")
+        confirm("Continue")
+        confirm("Got it")
+        assertTrue(HuntersWidget.ids(a, true).isEmpty())
+        host.setRequestPinAppWidgetSupported(true)
+        click(a.shell, "Add 4 × 4 grid")
+        confirm("Continue")
+        val grid = HuntersWidget.ids(a, true).single()
+        // Returning from the system placement prompt refreshes the bound widget.
+        controller.pause().resume()
+        drain()
+        assertEquals(Screen.PLACE, a.page)
+        val beforeGrid = texts(host.getViewFor(grid)).map { it.text.toString() }
+        assertTrue(beforeGrid.toString(), "Bank" in beforeGrid && "1 / 2" in beforeGrid)
+        assertEquals(4, host.getViewFor(grid).findViewById<ViewGroup>(R.id.shortcuts).childCount)
+        assertTrue(host.getViewFor(grid).findViewById<View>(R.id.next).performClick())
+        drain()
+        assertTrue(texts(host.getViewFor(grid)).any { it.text.toString() == "2 / 2" })
+        assertTrue(host.getViewFor(grid).findViewById<View>(R.id.prev).performClick())
+        drain()
+        assertEquals(beforeGrid, texts(host.getViewFor(grid)).map { it.text.toString() })
+        click(a.shell, "Back to organizer")
         click(a.shell, "Preview organization")
         assertEquals(start, Inventory.history(app).current(a.data.apps))
         val proposed = a.preview!!
@@ -160,16 +218,36 @@ class OrganizerFlowTest {
         assertNull(a.data.state.previous)
         assertEquals(before, texts(host.getViewFor(id)).map { it.text.toString() })
         click(a.shell, "Organize all apps")
-        click(a.shell, "Apply organization")
+        click(a.shell, "Apply & add to home screen")
         confirm("Apply")
         assertEquals(proposed, a.layout)
+        assertEquals(Screen.PLACE, a.page)
+        assertTrue("AI Tools" in texts(host.getViewFor(grid)).map { it.text.toString() })
+        capture(host.getViewFor(grid), "grid")
+        capture(a.shell, "placement")
+        click(a.shell, "Hunters drawer")
+        click(a.shell, "Use this layout on the grid")
+        confirm("Switch")
+        assertEquals(Surface.DRAWER, HuntersWidget.gridSource(app))
+        assertEquals(proposed, a.layout)
+        assertFalse(texts(a.shell).any { it.text.toString() == "Add 4 × 4 grid" })
+        click(a.shell, "AI Tools")
+        (ShadowAlertDialog.getLatestAlertDialog() as AlertDialog)
+            .getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+        drain()
+        assertTrue(pins.pinnedShortcuts.isEmpty())
+        click(a.shell, "AI Tools")
+        confirm("Continue")
+        assertEquals("AI Tools", pins.pinnedShortcuts.single().shortLabel.toString())
+        assertEquals(proposed, a.layout)
+        click(a.shell, "Back to organizer")
         assertNotEquals(before, texts(host.getViewFor(id)).map { it.text.toString() })
         capture(a.shell, "organized")
         capture(host.getViewFor(id), "widget")
         val grouped = texts(host.getViewFor(id)).map { it.text.toString() }
         controller.pause().stop().destroy()
         // Simulate a widget host still showing the pre-commit layout on reopening.
-        HuntersWidget.refresh(app, start.home, a.data.apps)
+        HuntersWidget.refresh(app, start, a.data.apps)
         drain()
         assertEquals(before, texts(host.getViewFor(id)).map { it.text.toString() })
 
@@ -182,6 +260,9 @@ class OrganizerFlowTest {
         confirm("Undo")
         assertEquals(start.encode(), b.layout.encode())
         assertEquals(before, texts(host.getViewFor(id)).map { it.text.toString() })
+        assertEquals(beforeGrid, texts(host.getViewFor(grid)).map { it.text.toString() })
+        // Android owns the shortcut. Undo rolls back both widgets without deleting user pins.
+        assertEquals(1, pins.pinnedShortcuts.size)
         capture(b.shell, "undone")
         click(b.shell, "Organize all apps")
         click(b.shell, "Apply organization")

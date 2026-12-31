@@ -95,7 +95,11 @@ with sync_playwright() as p:
     }""")
     page.goto(url)
     page.evaluate("document.fonts.ready")
-    page.get_by_role("button", name="App organizer").click()
+    assert page.locator('header #organize').count() == 0
+    builtins = page.get_by_role("region", name="Built-in apps")
+    assert builtins.is_visible()
+    builtins.get_by_role("button", name="App Organizer").click()
+    page.screenshot(path="build/builtins.png")
     assert page.evaluate("openedOrganizer")
     page.set_viewport_size({"width": 320, "height": 800})
     assert page.evaluate("document.body.scrollWidth <= innerWidth")

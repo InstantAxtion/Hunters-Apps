@@ -18,7 +18,7 @@ import android.widget.*
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal enum class Screen { MAIN, PREVIEW, RULES, BACKUPS, EDIT, FOLDER, FOLDERS }
+internal enum class Screen { MAIN, PREVIEW, RULES, BACKUPS, EDIT, FOLDER, FOLDERS, PLACE }
 internal data class Device(val launcher: String, val size: String)
 internal data class Scan(val apps: List<LaunchApp>, val state: LibraryState, val device: Device)
 internal data class Result(val scan: Scan, val message: String = "")
@@ -29,6 +29,8 @@ class OrganizerActivity : Activity() {
     internal lateinit var scroll: ScrollView
     internal var page = Screen.MAIN
     internal var surface = Surface.DRAWER
+    internal var placementSource = Surface.HOME
+    internal var placementPage = 0
     internal var showFolder: String? = null
     internal var editingFrom = Screen.PREVIEW
     internal var banner = ""
@@ -59,7 +61,7 @@ class OrganizerActivity : Activity() {
         rules = runCatching { Rules.decode(settings.getString("rules", "")!!) }.getOrDefault(Rules())
         if (rules.frequent && !Inventory.usageAllowed(this)) rules = rules.copy(frequent = false)
         showFolder = intent.getStringExtra("folder")
-        if (showFolder != null) surface = Surface.HOME
+        if (showFolder != null) surface = if (intent.getBooleanExtra("drawer", false)) Surface.DRAWER else Surface.HOME
         scan(if (showFolder == null) Screen.MAIN else Screen.FOLDER)
     }
 
@@ -77,7 +79,10 @@ class OrganizerActivity : Activity() {
             requestingUsage = false
             updateRules(rules.copy(frequent = Inventory.usageAllowed(this)))
         } else if (rules.frequent && !Inventory.usageAllowed(this)) updateRules(rules.copy(frequent = false))
-        if (token == null) scan(if (page == Screen.RULES) Screen.RULES else Screen.MAIN)
+        if (token == null) scan(when (page) {
+            Screen.RULES, Screen.PLACE -> page
+            else -> Screen.MAIN
+        })
     }
 
     @Deprecated("Uses the platform back handler on Android 8+")
@@ -117,7 +122,7 @@ class OrganizerActivity : Activity() {
             val info = device()
             progress(98)
             // Also repair a stale widget if Android killed Hunters after the SQLite commit.
-            val refreshed = runCatching { HuntersWidget.refresh(this, state.current.home, found) }
+            val refreshed = runCatching { HuntersWidget.refresh(this, state.current, found) }
             Result(Scan(found, state, info), if (refreshed.isSuccess) ""
                 else "Couldn’t refresh the home widget. Try Refresh apps.")
         }
@@ -222,7 +227,17 @@ class OrganizerActivity : Activity() {
         }
     }
 
-    internal fun change(backup: Backup? = null) {
+    internal fun startPlacement() {
+        placementSource = if (rules.surface == Surface.DRAWER) Surface.DRAWER else Surface.HOME
+        placementPage = 0
+        render(Screen.PLACE)
+    }
+
+    internal fun change(backup: Backup? = null, place: Boolean = false) {
+        if (place) {
+            placementSource = if (rules.surface == Surface.DRAWER) Surface.DRAWER else Surface.HOME
+            placementPage = 0
+        }
         val base = data
         val proposed = preview
         val success = when (backup?.key) {
@@ -230,7 +245,7 @@ class OrganizerActivity : Activity() {
             "undo" -> "Undo verified. Previous Hunters layout restored."
             else -> "Verified the restored Hunters layout."
         }
-        work(if (backup == null) "Organizing apps" else "Restoring layout", Screen.MAIN) { report ->
+        work(if (backup == null) "Organizing apps" else "Restoring layout", if (place) Screen.PLACE else Screen.MAIN) { report ->
             val db = Inventory.history(this)
             fun verify() {
                 check(device() == base.device && Inventory.keys(this) == base.apps.map { it.id }.toSet()) {
@@ -245,7 +260,7 @@ class OrganizerActivity : Activity() {
             }
             val readBack = db.state(base.apps)
             check(readBack.current == target) { "Couldn’t confirm the saved layout. Review backups." }
-            val widget = runCatching { HuntersWidget.refresh(this, target.home, base.apps) }
+            val widget = runCatching { HuntersWidget.refresh(this, target, base.apps) }
             Result(base.copy(state = readBack), if (widget.isSuccess) success
                 else "Hunters layout saved. Widget refresh failed. Reopen the widget or undo.")
         }

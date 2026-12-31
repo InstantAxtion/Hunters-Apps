@@ -17,7 +17,6 @@
       <span>Hunters <small>Everything App</small></span>
     </button>
     <div class="tools">
-      <button id="organize" aria-label="App organizer" hidden><i data-icon="apps"></i>Organize</button>
       <button id="settings" aria-label="Settings" title="Settings"><i data-icon="gear"></i></button>
     </div>
   </div></header>
@@ -42,6 +41,29 @@
         <button aria-label="Previous featured app"><i data-icon="prev"></i></button>
         <button aria-label="Next featured app"><i data-icon="next"></i></button>
       </div>
+    </section>
+    <section id="builtins" aria-labelledby="builtin-title" hidden>
+      <h2 id="builtin-title">Built-in apps</h2>
+      <button id="organize" aria-label="App Organizer" aria-describedby="organizer-description">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="organizer-bg" x2=".7" y2="1">
+              <stop stop-color="#a693ff"/><stop offset=".5" stop-color="#6f55d6"/><stop offset="1" stop-color="#342779"/>
+            </linearGradient>
+            <linearGradient id="organizer-front" x2="0" y2="1">
+              <stop stop-color="white"/><stop offset="1" stop-color="#c6c1ff"/>
+            </linearGradient>
+          </defs>
+          <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#organizer-bg)" stroke="#b3a5fb" stroke-opacity=".42"/>
+          <path d="M1 43L63 15V33L1 57Z" fill="white" opacity=".07"/>
+          <path d="M11 21Q11 16 16 16H25L31 21H48Q53 21 53 26V43Q53 48 48 48H16Q11 48 11 43Z" fill="#38277d"/>
+          <rect x="16" y="19" width="32" height="22" rx="4" fill="#71dfff" transform="rotate(9 32 30)"/>
+          <path d="M10 29Q10 25 15 25H49Q54 25 54 29L52 45Q52 50 47 50H17Q12 50 12 45Z" fill="url(#organizer-front)"/>
+          <path d="M23 37H41" stroke="#6a55bd" stroke-linecap="round" stroke-width="4"/>
+        </svg>
+        <span class="builtin-name">App Organizer<small id="organizer-description">Group apps and add them to your home screen.</small></span>
+        <span class="builtin-open">Open <i data-icon="next"></i></span>
+      </button>
     </section>
     <div id="catalog">
       <div class="section-head">

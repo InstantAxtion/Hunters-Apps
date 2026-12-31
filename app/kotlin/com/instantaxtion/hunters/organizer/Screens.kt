@@ -20,6 +20,7 @@ internal fun OrganizerActivity.render(screen: Screen, keepScroll: Boolean = fals
     page = screen
     shell.removeAllViews()
     val title = when (screen) {
+        Screen.PLACE -> "Home screen"
         Screen.MAIN -> "App organizer"
         Screen.PREVIEW -> "Preview"
         Screen.BACKUPS -> "Backups"
@@ -62,6 +63,7 @@ internal fun OrganizerActivity.render(screen: Screen, keepScroll: Boolean = fals
         banner = ""
     }
     when (screen) {
+        Screen.PLACE -> placement()
         Screen.MAIN -> dashboard()
         Screen.PREVIEW -> proposal()
         Screen.BACKUPS -> backups()
@@ -100,7 +102,8 @@ private fun OrganizerActivity.dashboard() {
         intArrayOf(Color.parseColor("#493476"), Color.parseColor("#26213E"), Color.parseColor("#152D47"))).apply {
         cornerRadius = dp(24).toFloat()
     }
-    body.line("Only the Hunters drawer and home widget change. Your launcher, dock and existing widgets stay untouched.", 14, MUTED, top = 14)
+    body.action("Add to home screen", top = 14) { startPlacement() }
+    body.line("Place a grid or pin shortcuts. Existing One UI icons, folders and widgets stay in place.", 14, MUTED, top = 10)
     val latest = state.records.firstOrNull()
     if (latest?.result?.startsWith("Interrupted") == true) {
         body.line("A change was interrupted before commit. Review the last saved layout in Backups.", 14, PEACH, true, 10)
@@ -224,9 +227,14 @@ private fun OrganizerActivity.proposal() {
     val footer = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         pad(18, 10)
-        if (changed) action("Apply organization", true, 0) {
-            confirm("Apply this layout?", "Hunters will verify a recovery copy first. Only the selected Hunters layouts change. You can undo this from the organizer.", "Apply") { change() }
-        } else action("Back to organizer", false, 0) { render(Screen.MAIN) }
+        if (changed) {
+            action("Apply organization", true, 0) {
+                confirm("Apply this layout?", "Hunters will verify a recovery copy first. The selected layouts and any linked Hunters widgets will update. You can undo this from the organizer.", "Apply") { change() }
+            }
+            action("Apply & add to home screen", top = 6) {
+                confirm("Apply and choose placement?", "Hunters will save and verify your layout first. Then choose a grid or individual shortcuts. Android asks before adding them. Undo restores the layout. Remove added icons or widgets on the home screen.", "Apply") { change(place = true) }
+            }
+        } else action("Add to home screen", true, 0) { startPlacement() }
     }
     shell.place(footer)
 }

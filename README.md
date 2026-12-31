@@ -10,11 +10,13 @@ Install the APK on Android 8 or later with an up-to-date Android System WebView.
 
 ## Organize apps on your phone
 
-Tap **Organize** in the Android app. Preview suggested folders, exclude or lock apps and approve the changes. Launch apps from the **Hunters drawer** or add the **Hunters folders** home widget. **Undo last organization** restores the preceding Hunters layout. **Manage backups** keeps the first layout and your named copies.
+In **Built-in apps**, open **App Organizer**. Preview the folders and tap **Apply & add to home screen**. Place a 4 × 4 grid with up to 16 apps and folders per page, or tap a single item to request its own shortcut. Android asks you to confirm placement. For an existing layout, tap **Add to home screen**.
+
+**Undo last organization** restores the preceding Hunters layout and the contents of the linked widgets. Remove added widgets and pinned shortcuts manually by long-pressing them on the home screen. **Manage backups** keeps the first layout and your named copies.
 
 Samsung One UI has no supported interface that lets Hunters verify restoration of its native pages, folders, dock and widgets. Hunters leaves them untouched. No Accessibility service, root access or launcher change is needed.
 
-[Installation, backups, limitations and test results](docs/organizer.md) · [Preview](docs/organizer-preview.png) · [Undo and app drawer](docs/organizer.png)
+[Built-in apps](docs/builtins.png) · [Home screen grid](docs/organizer-grid.png) · [Installation, backups, limitations and test results](docs/organizer.md) · [Preview](docs/organizer-preview.png) · [Undo and app drawer](docs/organizer.png)
 
 ## App catalog
 

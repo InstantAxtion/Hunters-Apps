@@ -27,7 +27,7 @@ const catalog = {
     name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.3.0', summary: 'Browse, install and update your apps in one place.' }
+  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.4.0', summary: 'Browse, install and update your apps in one place.' }
 };
 const phone = window.Hunters;
 const dialog = $('dialog');
@@ -225,7 +225,7 @@ function refresh() {
   drawUpdates();
 }
 if (phone?.organizer) {
-  $('#organize').hidden = false;
+  $('#builtins').hidden = false;
   $('#organize').onclick = () => phone.organizer();
 }
 if (!phone) $('#check i').dataset.icon = 'download';
