@@ -16,7 +16,7 @@ const catalog = {
     name: 'Account Security', category: 'Security',
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters-All-in-One-App.apk', version: '1.0.4' }
+  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters-All-in-One-App.apk', version: '1.0.5' }
 };
 const bundled = ['player','bills'];
 const phone = window.Hunters;
@@ -37,6 +37,20 @@ function catalogIds() {
   // An installed vault alone does not establish that a safe APK is available.
   return state.apps.vault?.downloadable ? [...bundled, 'vault'] : bundled;
 }
+function priority(item) {
+  return item.update ? 0 : item.installed ? 1 : 2;
+}
+function ordered(ids, order = 'default') {
+  // Keep the original order for ties and never mutate the catalog or carousel.
+  return [...ids].sort((left, right) => {
+    const a = app(left), b = app(right);
+    const group = priority(a) - priority(b);
+    if (group) return group;
+    if (order === 'name') return a.name.localeCompare(b.name);
+    if (order === 'size') return (a.size ?? Infinity) - (b.size ?? Infinity);
+    return 0;
+  });
+}
 function meta(item) {
   if (!item.version) return '<span class="meta">No release yet</span>';
   const size = item.size >= 1000000 ? (item.size / 1000000).toFixed(1) + ' MB' : Math.ceil(item.size / 1000) + ' KB';
@@ -49,8 +63,8 @@ function action(id, primary = false) {
   return `<button class="${primary ? 'primary' : 'secondary'}" data-app="${id}" aria-label="${label} ${a.name}">${icon(symbol)}${label}</button>`;
 }
 function drawHero() {
-  const id = bundled[slide], a = app(id);
-  $('#hero').classList.toggle('purple', slide === 1);
+  const id = ordered(bundled)[slide], a = app(id);
+  $('#hero').classList.toggle('purple', id === 'bills');
   $('#featured').innerHTML = `<h1>${a.name}</h1><p>${a.feature}</p><div class="row">${action(id,true)}${meta(a)}</div>`;
 }
 function drawCards() {
@@ -61,17 +75,15 @@ function drawCards() {
   });
   const order = $('#sort').value;
   $('.sort').classList.toggle('active',order !== 'default');
-  if (order === 'name') visible.sort((a,b) => app(a).name.localeCompare(app(b).name));
-  if (order === 'size') visible.sort((a,b) => (app(a).size || Infinity) - (app(b).size || Infinity));
   $('#count').textContent = visible.length;
-  $('#cards').innerHTML = visible.map(id => {
+  $('#cards').innerHTML = ordered(visible, order).map(id => {
     const a = app(id);
     return `<article><div class="title">${artwork(id)}<div><h3>${a.name}</h3><small>${a.category}</small></div></div>
       <p>${a.summary}</p><div class="actions">${meta(a)}${action(id)}</div></article>`;
   }).join('') || '<div class="empty"><h3>No matching apps</h3><button class="secondary" id="clear">Clear search</button></div>';
 }
 function drawUpdates() {
-  const all = ['hunters', ...catalogIds()];
+  const all = ordered(['hunters', ...catalogIds()]);
   const count = all.filter(id => app(id).update).length;
   $('#badge').hidden = count === 0;
   $('#badge').textContent = count || '';
@@ -136,7 +148,9 @@ function back() {
   return true;
 }
 function refresh() {
+  const previousFirst = ordered(bundled)[0];
   state = JSON.parse(phone.state());
+  if (ordered(bundled)[0] !== previousFirst) slide = 0;
   render();
 }
 $('#brand-mark').innerHTML = artwork('hunters', 'brand');
