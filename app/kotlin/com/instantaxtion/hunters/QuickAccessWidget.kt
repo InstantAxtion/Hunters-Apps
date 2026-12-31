@@ -10,7 +10,10 @@ import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import com.instantaxtion.hunters.notes.NotesActivity
+import com.instantaxtion.hunters.organizer.HomePins
 import com.instantaxtion.hunters.organizer.OrganizerActivity
+import com.instantaxtion.hunters.organizer.Surface
+import com.instantaxtion.hunters.organizer.Tile
 
 class NotesWidget : QuickAccessWidget(BuiltIn.NOTES)
 class OrganizerWidget : QuickAccessWidget(BuiltIn.ORGANIZER)
@@ -22,11 +25,12 @@ enum class BuiltIn(val key: String, val label: Int, val image: Int, val target: 
 
     // Only ship the icon, name and explicit launch intent to the launcher. No note or layout data.
     fun views(c: Context, options: Bundle = Bundle.EMPTY) = RemoteViews(c.packageName, R.layout.quick_access).apply {
-        // Launchers keep the old span on upgrade. Use every pixel for the icon in a small cell.
+        // Reserve space for a caption only when the full system-sized icon still fits.
         val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
         val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
         val fontScale = c.resources.configuration.fontScale.coerceAtLeast(1f)
-        val compact = (width > 0 && width < 84 * fontScale) || (height > 0 && height < 66 + 22 * fontScale)
+        val iconSize = c.resources.getDimension(android.R.dimen.app_icon_size) / c.resources.displayMetrics.density
+        val compact = width < 62 * fontScale || height < iconSize + 20 * fontScale
         setViewVisibility(R.id.quick_label, if (compact) View.GONE else View.VISIBLE)
         setContentDescription(R.id.quick_access, c.getString(label))
         setImageViewResource(R.id.quick_icon, image)
@@ -55,6 +59,18 @@ abstract class QuickAccessWidget(private val app: BuiltIn) : AppWidgetProvider()
                     manager.updateAppWidget(id, app.views(context, manager.getAppWidgetOptions(id)))
                 }
             }
+        }
+
+        // Share the organizer's shortcut ID and explicit target, so either entry point detects a pin.
+        @JvmStatic fun requestIcon(context: Context, key: String): String {
+            val app = BuiltIn.entries.find { it.key == key } ?: return "invalid"
+            val tile = Tile(null, listOf(ComponentName(context, app.target).flattenToString()))
+            return try {
+                val pinned = HomePins.pinned(context) ?: return "unsupported"
+                if (HomePins.id(Surface.HOME, tile) in pinned) return "pinned"
+                HomePins.request(context, Surface.HOME, tile, context.getString(app.label))
+                "requested"
+            } catch (_: RuntimeException) { "unsupported" }
         }
 
         @JvmStatic fun request(context: Context, key: String): String {

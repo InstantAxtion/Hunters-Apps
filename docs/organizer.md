@@ -7,7 +7,7 @@ Android lets Hunters find launchable apps, provide widgets and request pinned sh
 ## Install or update
 
 - **Already have Hunters?** Tap **Check updates** on the Apps page or **Check now** in an older release, then **Update app** next to **Hunters Everything App**. Approve Android's update prompt. The separate Built-in apps tab is included in version 1.5.0.
-- **First installation?** [Download the signed Android APK](https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.6.0/downloads/Hunters-Everything-App.apk) and open it from Downloads. If Android asks, allow your browser or file manager to install apps from this source. Return to the installer and tap **Install**. You can turn off that permission afterward. A GitHub account is unnecessary.
+- **First installation?** [Download the signed Android APK](https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.6.1/downloads/Hunters-Everything-App.apk) and open it from Downloads. If Android asks, allow your browser or file manager to install apps from this source. Return to the installer and tap **Install**. You can turn off that permission afterward. A GitHub account is unnecessary.
 - Keep your existing data. If Android rejects an update, check the version and signing certificate before proceeding. Uninstalling Hunters or clearing its storage erases local layouts and private copies of screenshots.
 
 Hunters targets Android 15 and supports Android 8.0 and newer with an up-to-date Android System WebView. Widget placement and available space depend on your launcher. The organizer runs on demand, works offline and needs no root, computer, ADB or Samsung account.
@@ -32,7 +32,7 @@ The system file picker grants access only to a picture you choose for a referenc
 
 ### Put an approved layout on your actual home screen
 
-Tap **Add home screen widget** on the App Organizer card in **Built-in apps** for a resizable quick-access icon. New icons request a 2 × 2 space. Long-press an existing widget and drag its edges to enlarge it. If the launcher keeps the previous size locked, remove only the widget and add it again. To place the organized folders, use the layout preview inside App Organizer.
+In **Built-in apps**, tap **Add app icon** under App Organizer for a launcher-sized shortcut. **Add widget** requests a 1 × 1 quick-access widget. If an existing widget still takes up two rows, long-press it and resize it inward or remove just the widget and add an app icon. To place the organized folders, use the layout preview inside App Organizer.
 
 In Preview, tap **Apply & add to home screen → Apply**. This first saves your changes with Undo available. For a layout you already like, open **App Organizer → Add to home screen**. The screen shows up to 16 positions per page. If your drawer and home layouts differ, select which one you want to use. Review every page, including anything you normally hide from the launcher.
 
@@ -82,7 +82,7 @@ For visual reference, take screenshots of your One UI pages, open folders, dock 
 
 ## Testing
 
-**Version 1.6.0 passed 36 of 36 automated Android tests.** These include 24 organizer tests, six Notes tests and six quick-access widget tests. Android lint reported zero errors and 13 warnings. The Notes tests verified private storage in the no-backup directory, reopening, rotation, searching, autosave and confirmed deletion. The widget tests checked both launch targets, icon sizing at four widget dimensions, refresh after an upgrade, duplicate detection and the fallback for unsupported launchers.
+**Version 1.6.1 passed 38 of 38 automated Android tests.** These include 24 organizer tests, six Notes tests and eight quick-access tests. Android lint reported zero errors and 13 warnings. The Notes tests verified private storage in the no-backup directory, reopening, rotation, searching, autosave and confirmed deletion. The widget tests checked both launch targets, launcher shortcut requests, icon sizing at six widget dimensions, refresh after an upgrade, duplicate detection and the fallback for unsupported launchers.
 
 A test with 216 sample entries produced 13 color-coded folders and 47 individual icons. The four 4 × 4 grid pages had no gaps or duplicate apps. Undo restored the starting layout after reopening the database. Another test checked the installed package IDs and both private tools.
 

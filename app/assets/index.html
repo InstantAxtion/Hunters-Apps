@@ -62,7 +62,10 @@
             <span class="builtin-name">App Organizer<small id="organizer-description">Group apps and add them to your home screen.</small></span>
             <span class="builtin-open">Open <i data-icon="next"></i></span>
           </button>
-          <button class="add-widget" data-widget="organizer" aria-label="Add App Organizer widget"><i data-icon="addWidget"></i>Add home screen widget</button>
+          <div class="home-actions">
+            <button data-pin="organizer" aria-label="Add App Organizer app icon" hidden><i data-icon="pinApp"></i>Add app icon</button>
+            <button data-widget="organizer" aria-label="Add App Organizer widget"><i data-icon="addWidget"></i>Add widget</button>
+          </div>
         </div>
         <div class="builtin" data-tool="notes">
           <button class="builtin-main" id="notes" aria-label="Notes" aria-describedby="notes-description">
@@ -70,7 +73,10 @@
             <span class="builtin-name">Notes<small id="notes-description">Jot down quick reminders. Notes aren’t backed up.</small></span>
             <span class="builtin-open">Open <i data-icon="next"></i></span>
           </button>
-          <button class="add-widget" data-widget="notes" aria-label="Add Notes widget"><i data-icon="addWidget"></i>Add home screen widget</button>
+          <div class="home-actions">
+            <button data-pin="notes" aria-label="Add Notes app icon" hidden><i data-icon="pinApp"></i>Add app icon</button>
+            <button data-widget="notes" aria-label="Add Notes widget"><i data-icon="addWidget"></i>Add widget</button>
+          </div>
         </div>
       </div>
     </section>

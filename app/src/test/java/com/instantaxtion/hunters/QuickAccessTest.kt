@@ -2,6 +2,7 @@ package com.instantaxtion.hunters
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.pm.ShortcutManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -59,13 +60,32 @@ class QuickAccessTest {
         }
     }
 
+    @Test fun launcherSizesBothAppIconsAndRejectsDuplicates() {
+        val c = RuntimeEnvironment.getApplication()
+        val manager = c.getSystemService(ShortcutManager::class.java)
+        shadowOf(manager).setIsRequestPinShortcutSupported(false)
+        assertEquals("unsupported", QuickAccessWidget.requestIcon(c, "notes"))
+        shadowOf(manager).setIsRequestPinShortcutSupported(true)
+        assertEquals("invalid", QuickAccessWidget.requestIcon(c, "other"))
+        for (app in BuiltIn.entries) {
+            assertEquals("requested", QuickAccessWidget.requestIcon(c, app.key))
+            val pin = manager.pinnedShortcuts.single { it.shortLabel == c.getString(app.label) }
+            assertEquals(ComponentName(c, app.target), pin.intent!!.component)
+            assertNull(pin.intent!!.data)
+            assertEquals("pinned", QuickAccessWidget.requestIcon(c, app.key))
+            assertTrue(AppWidgetManager.getInstance(c).getAppWidgetIds(ComponentName(c, app.provider)).isEmpty())
+        }
+        assertEquals(2, manager.pinnedShortcuts.size)
+    }
+
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun existingWidgetsFillOneCellAndGrowWhenResized() {
+    fun widgetsStayAtSystemIconSizeEvenOnUpgradeFromTwoCells() {
         val c = RuntimeEnvironment.getApplication()
         val manager = AppWidgetManager.getInstance(c)
         val host = shadowOf(manager)
         val density = c.resources.displayMetrics.density
+        val iconSize = c.resources.getDimensionPixelSize(android.R.dimen.app_icon_size)
         fun dp(n: Int) = (n * density).roundToInt()
 
         for (app in BuiltIn.entries) {
@@ -86,12 +106,14 @@ class QuickAccessTest {
                     View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
                 view.layout(0, 0, w, h)
                 val label = view.findViewById<TextView>(R.id.quick_label)
-                assertEquals(if (width < 84 || height < 88) View.GONE else View.VISIBLE, label.visibility)
+                assertEquals(if (width < 62 || dp(height) < iconSize + dp(20)) View.GONE else View.VISIBLE, label.visibility)
                 assertEquals(c.getString(app.label), view.contentDescription)
                 val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(bitmap)
                 view.draw(canvas)
-                val y = view.findViewById<ImageView>(R.id.quick_icon).height / 2
+                val icon = view.findViewById<ImageView>(R.id.quick_icon)
+                assertTrue(kotlin.math.abs(w - (icon.left + icon.right)) <= 1)
+                val y = icon.top + icon.height / 2
                 val visiblePixels = (0 until w).count { Color.alpha(bitmap.getPixel(it, y)) > 100 }
                 val directory = File("build/widget-previews").apply { mkdirs() }
                 File(directory, "${app.key}-$width-$height.png").outputStream().use {
@@ -102,10 +124,12 @@ class QuickAccessTest {
                 assertEquals(ComponentName(c, app.target), shadowOf(c).nextStartedActivity.component)
                 return visiblePixels
             }
-            assertTrue(resize(48, 52, upgrade = true) >= dp(46))
-            assertTrue(resize(130, 144) >= dp(115))
-            assertTrue(resize(210, 220) >= dp(180))
-            assertTrue(resize(120, 55) >= dp(53))
+            for ((width,height) in listOf(130 to 144, 48 to 52, 40 to 40, 210 to 220, 120 to 55, 72 to 90)) {
+                val expected = minOf(dp(width), dp(height), iconSize)
+                val actual = resize(width, height, upgrade = width == 130)
+                assertTrue("${app.key} at $width x $height: $actual pixels, expected $expected",
+                    actual in (expected - dp(2))..expected)
+            }
             assertEquals(1, manager.getAppWidgetIds(ComponentName(c, app.provider)).size)
         }
     }

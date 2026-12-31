@@ -1,13 +1,15 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/quick_access" android:layout_width="match_parent"
     android:layout_height="match_parent" android:orientation="vertical"
-    android:gravity="center_horizontal">
+    android:gravity="center">
     <ImageView android:id="@+id/quick_icon" android:importantForAccessibility="no"
-        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:maxWidth="@android:dimen/app_icon_size" android:maxHeight="@android:dimen/app_icon_size"
+        android:adjustViewBounds="true"
         android:scaleType="fitCenter"/>
     <TextView android:id="@+id/quick_label" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="2dp"
         android:gravity="center" android:maxLines="1" android:ellipsize="end"
         android:shadowColor="#E6000016" android:shadowRadius="4" android:shadowDy="1"
-        android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+        android:textSize="12sp" android:textColor="#FFFFFF"/>
 </LinearLayout>

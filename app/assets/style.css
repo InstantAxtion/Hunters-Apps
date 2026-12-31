@@ -235,8 +235,10 @@ footer{position:sticky;bottom:0;z-index:5;background:#191929}
 .builtin{width:100%;border:1px solid #403859;border-radius:20px;background:linear-gradient(110deg,#292340,#1b1c2c 73%)}
 .builtin-main{width:100%;text-align:left;gap:16px;padding:20px}
 .builtin .art{width:60px;height:60px;flex:none}
-.add-widget{margin:0 18px;min-height:48px;width:calc(100% - 36px);border-top:1px solid #ffffff18;color:#d3c4ff;font-size:14px}
-.add-widget .icon{width:17px;height:17px}
+.home-actions{display:flex;margin:0 12px;border-top:1px solid #ffffff18;color:#d3c4ff}
+.home-actions button{flex:1;min-height:50px;font-size:14px;gap:6px}
+.home-actions .icon{width:17px;height:17px}
+@media(max-width:359px){.home-actions button{font-size:13px}}
 .builtin-name{flex:1;font-size:19px;line-height:1.25;letter-spacing:-.4px;font-weight:720}
 .builtin-name small{display:block;color:#c7c3dc;font-size:14px;line-height:1.4;letter-spacing:0;font-weight:450;margin-top:5px}
 .builtin-open{display:flex;align-items:center;gap:4px;padding:10px 11px 10px 15px;background:#423562;color:#e2d8ff;border-radius:24px;font-size:14px}
@@ -256,4 +258,4 @@ footer{position:sticky;bottom:0;z-index:5;background:#191929}
  .builtin-open{font-size:13px;padding:9px 8px 9px 11px;gap:1px}
 }
 @media(max-width:359px){.builtin-open{font-size:0;padding:8px}.builtin-open .icon{width:18px;height:18px}}
-[data-tool="notes"] .add-widget{color:#ffc59f}
+[data-tool="notes"] .home-actions{color:#ffc59f}

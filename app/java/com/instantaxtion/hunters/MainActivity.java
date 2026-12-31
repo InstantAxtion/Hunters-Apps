@@ -88,6 +88,14 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public boolean builtInPage() { return builtInPage; }
         @JavascriptInterface public void pageChanged(boolean internal) { builtInPage = internal; }
 
+        @JavascriptInterface public void addIcon(String key) {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                String result = QuickAccessWidget.requestIcon(MainActivity.this, key);
+                if ("pinned".equals(result)) message("This app icon is already on your home screen.");
+                if ("unsupported".equals(result)) message("Couldn’t pin the icon. Try Add widget for a 1 × 1 widget.");
+            });
+        }
         @JavascriptInterface public void addWidget(String key) {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
