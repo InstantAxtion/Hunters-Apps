@@ -2,8 +2,8 @@
     <style name="Hunters" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#101116</item>
         <item name="android:statusBarColor">#101116</item>
-        <item name="android:navigationBarColor">#17181F</item>
-        <item name="android:colorAccent">#BBB6FF</item>
+        <item name="android:navigationBarColor">#19182A</item>
+        <item name="android:colorAccent">#B299FF</item>
         <item name="android:fontFamily">sans</item>
     </style>
 </resources>

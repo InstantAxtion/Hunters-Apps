@@ -4,7 +4,7 @@
 
 ![Hunters Everything App, Drift Player and WIMPD icon set](docs/launcher.png)
 
-[View the phone layout](docs/catalog.png)
+[View the phone layout](docs/catalog.png) · [Compare the featured apps and Updates screen](docs/colors.png)
 
 Install the APK on Android 8 or later with an up-to-date Android System WebView. Open Hunters Everything App, choose an app and tap **Download**. Android may ask you to allow installations from Hunters Everything App. Return to the app and confirm the installation. Drift Player and WIMPD are bundled for offline installation.
 

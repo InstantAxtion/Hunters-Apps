@@ -22,7 +22,7 @@ const catalog = {
     name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.1.0' }
+  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.1.1' }
 };
 const bundled = ['player','bills'];
 const phone = window.Hunters;
@@ -82,7 +82,7 @@ function availability(a) {
 }
 function drawHero() {
   const id = ordered(bundled)[slide], a = app(id);
-  $('#hero').classList.toggle('sunset', id === 'bills');
+  $('#hero').dataset.theme = id;
   $('#featured-platforms').innerHTML = availability(a);
   $('#featured').innerHTML = `<h1>${a.name}</h1><p>${a.feature}</p><div class="row">${action(id,true)}${meta(a)}</div>`;
 }
@@ -97,7 +97,7 @@ function drawCards() {
   $('#count').textContent = visible.length;
   $('#cards').innerHTML = ordered(visible, order).map(id => {
     const a = app(id);
-    return `<article><div class="title">${artwork(id)}<div><h3>${a.name}</h3><div class="facts"><small>${a.category}</small>${availability(a)}</div></div></div>
+    return `<article data-theme="${id}"><div class="title">${artwork(id)}<div><h3>${a.name}</h3><div class="facts"><small>${a.category}</small>${availability(a)}</div></div></div>
       <p>${a.summary}</p><div class="actions">${meta(a)}${action(id)}</div></article>`;
   }).join('') || '<div class="empty"><h3>No matching apps</h3><button class="secondary" id="clear">Clear search</button></div>';
 }
@@ -123,7 +123,7 @@ function drawUpdates() {
       const a = app(id);
       const detail = a.timerOnly ? timerStatus :
         a.update ? versions(a) : a.installed ? 'Installed · v' + escapeText(a.installed) : a.version ? 'Available · v' + escapeText(a.version) : 'Waiting for a signed release';
-      return `<div class="row"><div class="title">${artwork(id)}<div><h3>${a.name}</h3><small>${detail}</small>${availability(a)}
+      return `<div class="row" data-theme="${id}"><div class="title">${artwork(id)}<div><h3>${a.name}</h3><small>${detail}</small>${availability(a)}
         ${a.issue ? '<p>'+escapeText(a.issue)+'</p>' : ''}</div></div>
         ${id === 'hunters' && !a.update ? '' : action(id)}</div>`;
     }).join('')}</div>`;

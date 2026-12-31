@@ -8,6 +8,12 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import serve
 
+
+def action_colors(page, selector):
+    return page.locator(selector).evaluate_all("""buttons =>
+        Object.fromEntries(buttons.map(b => [b.dataset.app, getComputedStyle(b).color]))""")
+
+
 serve.APK = serve.ROOT / "build/Hunters-Everything-App.apk"
 server = serve.ThreadingHTTPServer(("127.0.0.1", 0), serve.Catalog)
 threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -33,8 +39,14 @@ with sync_playwright() as p:
         assert page.locator("#brand-mark .symbol").count() == 1
         assert "Account Security" not in page.locator("body").inner_text()
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "dark"
+        accents = action_colors(page, "article button[data-app]")
+        assert accents["player"] != accents["bills"]
+        feature_color = "getComputedStyle(document.querySelector('#featured button')).backgroundColor"
+        assert page.evaluate(feature_color) == accents["player"]
         page.get_by_label("Next featured app").click()
         assert page.locator("h1").inner_text() == "WIMPD"
+        assert page.evaluate(feature_color) == accents["bills"]
         page.get_by_label("Previous featured app").click()
         page.get_by_label("Search apps").fill("bills")
         assert page.locator("article h3").all_inner_texts() == ["WIMPD"]
@@ -42,6 +54,7 @@ with sync_playwright() as p:
         page.get_by_text("Clear search").click()
         page.get_by_label("Sort apps").select_option("size")
         assert page.locator("article h3").first.inner_text() == "WIMPD"
+        assert action_colors(page, "article button[data-app]") == accents
         page.get_by_label("Search apps").fill("security")
         assert page.locator("article").count() == 0
         page.get_by_text("Clear search").click()
@@ -65,7 +78,7 @@ with sync_playwright() as p:
     page.add_init_script("""window.checks = 0; window.Hunters = {
         state: () => JSON.stringify({apps:{
             player:{installed:'2.10'}, bills:{installed:'1.0.0', update:true},
-            hunters:{installed:'1.0.9',update:true,version:'1.1.0'},
+            hunters:{installed:'1.1.0',update:true,version:'1.1.1'},
             vault: window.checks ? {downloadable:true,version:'1.1.99',size:8650000} : {installed:'1.0.0',downloadable:false}
         }}),
         select: id => window.selected=id, check: () => { window.checks++; refresh(); }
@@ -78,7 +91,7 @@ with sync_playwright() as p:
     assert "Account Security" not in page.locator("#cards").inner_text()
     page.locator("nav button").last.click()
     assert "Account Security" not in page.locator("#updates").inner_text()
-    assert "v1.0.9 → v1.1.0" in page.locator("#updates").inner_text()
+    assert "v1.1.0 → v1.1.1" in page.locator("#updates").inner_text()
     assert "Connect GitHub" not in page.locator("body").inner_text()
     assert page.locator("#updates .platform").all_inner_texts() == ["Android"] * 3
     assert page.evaluate("window.checks") == 0
@@ -176,6 +189,7 @@ with sync_playwright() as p:
     assert page.locator("#badge").inner_text() == "2"
     assert "2 updates available" in page.locator("#updates").inner_text()
     assert update_names.all_inner_texts() == ["Drift Player", "WIMPD", manager]
+    assert action_colors(page, "#updates button[data-app]") == accents
     assert "8+" not in page.locator("#updates").inner_text()
     page.locator("nav button").first.click()
     assert page.locator("article .meta").all_inner_texts() == ["v2.10 → v2.11", "v1.2.1 → v1.3.0"]
