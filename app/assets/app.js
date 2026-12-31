@@ -16,7 +16,7 @@ const catalog = {
     name: 'Account Security', category: 'Security',
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters-All-in-One-App.apk', version: '1.0.5' }
+  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters-All-in-One-App.apk', version: '1.0.6' }
 };
 const bundled = ['player','bills'];
 const phone = window.Hunters;

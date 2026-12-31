@@ -50,7 +50,7 @@ python3 tests/ui.py           # Python Playwright and /usr/bin/chromium
 python3 serve.py              # local browser catalog on port 8080 using downloads/Hunters-All-in-One-App.apk
 ```
 
-For a Hunters All in One App release, increment versionCode and versionName in app/AndroidManifest.xml and the web fallback version in app/assets/app.js. Build with the original key, check the signer below, then copy build/Hunters-All-in-One-App.apk to downloads/Hunters-All-in-One-App.apk. Commit the reviewed source and APK to main and either attach the APK or link to the tagged file from the stable release notes using the exact URL format https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.5/downloads/Hunters-All-in-One-App.apk with the new tag. Run `tests/updates.sh verify-release` to compare the live self-update with the checked-in file. The browser preview tests the catalog and bundled downloads. Confirm installation on Android.
+For a Hunters All in One App release, increment versionCode and versionName in app/AndroidManifest.xml and the web fallback version in app/assets/app.js. Build with the original key, check the signer below, then copy build/Hunters-All-in-One-App.apk to downloads/Hunters-All-in-One-App.apk. Commit the reviewed source and APK to main and either attach the APK or link to the tagged file from the stable release notes using the exact URL format https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.6/downloads/Hunters-All-in-One-App.apk with the new tag. Run `tests/updates.sh verify-release` to compare the live self-update with the checked-in file. The browser preview tests the catalog and bundled downloads. Confirm installation on Android.
 
 Hunters All in One App signing certificate SHA-256
 

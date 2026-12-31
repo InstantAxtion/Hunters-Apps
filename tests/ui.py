@@ -58,7 +58,7 @@ with sync_playwright() as p:
     page.add_init_script("""window.checks = 0; window.Hunters = {
         state: () => JSON.stringify({apps:{
             player:{installed:'2.10'}, bills:{installed:'1.0.0', update:true},
-            hunters:{installed:'1.0.4',update:true,version:'1.0.5'},
+            hunters:{installed:'1.0.5',update:true,version:'1.0.6'},
             vault: window.checks ? {downloadable:true,version:'1.0.99',size:8650000} : {installed:'1.0.0',downloadable:false}
         }}),
         select: id => window.selected=id, check: () => { window.checks++; refresh(); }
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     assert "Account Security" not in page.locator("#cards").inner_text()
     page.locator("nav button").last.click()
     assert "Account Security" not in page.locator("#updates").inner_text()
-    assert "v1.0.4 → v1.0.5" in page.locator("#updates").inner_text()
+    assert "v1.0.5 → v1.0.6" in page.locator("#updates").inner_text()
     assert "Connect GitHub" not in page.locator("body").inner_text()
     assert page.evaluate("window.checks") == 0
     page.get_by_role("button", name="Check now", exact=True).click()
@@ -104,7 +104,7 @@ with sync_playwright() as p:
     # Model a fresh Android snapshot after WIMPD updates and Drift Player is removed.
     page.evaluate("""() => {
         window.Hunters.state = () => JSON.stringify({apps:{
-            hunters:{installed:'1.0.5'}, bills:{installed:'1.1.0'},
+            hunters:{installed:'1.0.6'}, bills:{installed:'1.1.0'},
             vault:{version:'1.1', installed:'1.0', downloadable:true, update:true}
         }});
         refresh();

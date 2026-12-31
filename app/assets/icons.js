@@ -1,8 +1,28 @@
+function classicH(key) {
+  const star = (x, y, scale) => `<path fill="#efffff" transform="translate(${x} ${y}) scale(${scale})"
+    d="M0 -5Q.65 -.6 4 0Q.65 .6 0 5Q-.65 .6 -4 0Q-.65 -.6 0 -5Z"/>`;
+  return `<svg class="art" viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs><clipPath id="${key}-cut"><rect x=".5" y=".5" width="99" height="99" rx="24"/></clipPath></defs>
+    <g clip-path="url(#${key}-cut)">
+      <g class="sky">
+        <rect x="-25" y="-25" width="150" height="150" fill="#093647"/>
+        <path fill="#09635f" d="M-25 37L26 79L49 92L83 75L125 24V125H-25Z"/>
+        ${star(20, 21, 1.25)}${star(82, 75, .95)}
+      </g>
+      <g class="symbol">
+        <path fill="#66EFD2" d="M32 23H49L43 43H59L65 23H82L66 77H49L55 57H39L33 77H16Z"/>
+        <path fill="#ffffff" d="M43 43H59L55 57H39Z"/>
+      </g>
+    </g>
+    <rect class="rim" x=".5" y=".5" width="99" height="99" rx="24" fill="none" stroke="#b4faff" stroke-opacity=".23"/>
+  </svg>`;
+}
+
 // The header, launcher and catalog share the same artwork. Each instance gets
 // its own paint IDs so multiple copies can be on screen at once.
 function artwork(app, key = app) {
+  if (app === 'hunters') return classicH(key);
   const [night, sky, glow, light, mid, deep] = {
-    hunters: ['#071831','#116394','#36efda','#dcfff8','#50f5ce','#00878c'],
     player:  ['#042437','#008597','#24ffd4','#e1fff5','#69ffd6','#0097a4'],
     bills:   ['#211352','#5936bb','#c379ff','#fff4ff','#c1a1ff','#6546e7'],
     vault:   ['#471531','#b44220','#ffa43c','#fffbd6','#ffd369','#e6620c']
@@ -12,13 +32,6 @@ function artwork(app, key = app) {
     ${colors.map((color, i) => `<stop offset="${i/(colors.length-1)}" stop-color="${color}"/>`).join('')}
   </linearGradient>`;
   const mark = {
-    hunters: `
-      <path d="M32 23Q33 19 37 19H47Q50 19 49.4 22L39 74Q38 79 33 79H23Q20 79 20.6 76Z" fill="${paint('face')}"/>
-      <path d="M20.6 76L24 59Q31 51 44 48L39 74Q38 79 33 79H23Q20 79 20.6 76Z" fill="${paint('fold')}"/>
-      <path d="M64 23Q65 19 69 19H79Q82 19 81.4 22L70 75Q69 79 65 79H55Q52 79 52.6 76Z" fill="${paint('face')}"/>
-      <path d="M52.6 76L58 52Q65 47 77 41L70 75Q69 79 65 79H55Q52 79 52.6 76Z" fill="${paint('fold')}"/>
-      <path d="M22 70Q26 41 46 41H56Q71 41 78 32Q73 57 55 57H43Q30 57 22 70Z" fill="${paint('ribbon')}"/>
-      <path d="M24 60Q31 41 46 41H56Q71 41 78 32Q71 44 54 44H44Q32 44 24 60Z" fill="#fff" opacity=".84"/>`,
     player: `
       <path d="M26 26C26 19 33 16 39 19L80 42Q90 49 80 56L39 80C32 84 26 80 26 73Z" fill="${paint('face')}"/>
       <path d="M26 68L26 41Q32 51 46 50Q60 50 71 39Q63 62 26 68" fill="${deep}"/>
