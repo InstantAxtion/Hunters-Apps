@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:versionCode="19" android:versionName="1.4.0">
+    android:versionCode="20" android:versionName="1.5.0">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- This special access is granted by the user through Usage access settings.
@@ -30,8 +30,24 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".notes.NotesActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".organizer.OrganizerActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize"/>
+        <receiver android:name=".NotesWidget" android:exported="false"
+            android:label="@string/notes_widget" android:icon="@drawable/builtin_notes">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quick_notes"/>
+        </receiver>
+        <receiver android:name=".OrganizerWidget" android:exported="false"
+            android:label="@string/organizer_widget" android:icon="@drawable/builtin_organizer">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quick_organizer"/>
+        </receiver>
         <receiver android:name=".organizer.HuntersWidget" android:exported="false"
             android:label="Hunters folders">
             <intent-filter>

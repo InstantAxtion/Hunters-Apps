@@ -20,9 +20,16 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity {
     private WebView web;
     private Library library;
+    private volatile boolean builtInPage;
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("builtInPage", builtInPage);
+    }
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        builtInPage = saved != null && saved.getBoolean("builtInPage");
         library = Library.get(this);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(16,17,22));
@@ -77,6 +84,23 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void update(String id) {
             App target = "all".equals(id) ? null : App.find(id);
             library.io.execute(() -> library.update(target));
+        }
+        @JavascriptInterface public boolean builtInPage() { return builtInPage; }
+        @JavascriptInterface public void pageChanged(boolean internal) { builtInPage = internal; }
+
+        @JavascriptInterface public void addWidget(String key) {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                String result = QuickAccessWidget.request(MainActivity.this, key);
+                if ("manual".equals(result) || "exists".equals(result))
+                    js("widgetHelp(" + JSONObject.quote(key) + "," + JSONObject.quote(result) + ")");
+            });
+        }
+        @JavascriptInterface public void notes() {
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed())
+                    startActivity(new Intent(MainActivity.this, com.instantaxtion.hunters.notes.NotesActivity.class));
+            });
         }
         @JavascriptInterface public void organizer() {
             runOnUiThread(() -> {

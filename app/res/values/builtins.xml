@@ -1,0 +1,13 @@
+<resources>
+    <string name="notes_short">Notes</string>
+    <string name="organizer_short">Organizer</string>
+    <string name="notes_widget">Notes</string>
+    <string name="organizer_widget">App Organizer</string>
+    <string name="note_editing">Editing…</string>
+    <string name="note_empty">Empty edit. Use Delete to remove this note.</string>
+    <string name="note_nothing">Nothing to save</string>
+    <string name="note_saving">Saving…</string>
+    <string name="note_error">Couldn’t save. Check storage and tap Done to retry.</string>
+    <string name="note_saved">Saved on this phone</string>
+    <string name="note_delete_error">Couldn’t delete this note. Try again.</string>
+</resources>

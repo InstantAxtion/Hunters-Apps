@@ -32,6 +32,8 @@ with sync_playwright() as p:
         page.evaluate("document.fonts.ready")
         assert page.locator("article").count() == 2
         assert page.locator('#organize').is_hidden()
+        assert page.locator('#notes').is_hidden()
+        assert page.locator('#pages').is_hidden()
         assert page.locator("#count").inner_text() == "2"
         assert page.locator("article .art").count() == 2
         assert page.locator("#featured-platforms .platform").inner_text() == "Android"
@@ -89,6 +91,10 @@ with sync_playwright() as p:
         state: () => JSON.stringify(model),
         select: id => window.selected=id,
         organizer: () => window.openedOrganizer=true,
+        notes: () => window.openedNotes=true,
+        addWidget: key => {window.pin=key;widgetHelp(key,key==='notes'?'manual':'exists')},
+        pageChanged: internal => window.onBuiltins=internal,
+        builtInPage: () => !!window.onBuiltins,
         downloadHunters: () => window.directDownload=true,
         update: id => window.updated=id,
         check: () => { window.checks++; model.checking=true; refresh(); }
@@ -96,22 +102,55 @@ with sync_playwright() as p:
     page.goto(url)
     page.evaluate("document.fonts.ready")
     assert page.locator('header #organize').count() == 0
-    builtins = page.get_by_role("region", name="Built-in apps")
-    assert builtins.is_visible()
-    builtins.get_by_role("button", name="App Organizer").click()
+    nav = page.get_by_role("navigation", name="Main navigation")
+    builtins = page.locator("#builtins")
+    external = page.locator("#downloads")
+    open_internal = nav.get_by_role("button", name="Built-in apps", exact=True)
+    open_external = nav.get_by_role("button", name="Apps", exact=True)
+    assert nav.is_visible() and open_external.get_attribute("aria-current") == "page"
+    assert external.is_visible() and builtins.is_hidden()
+    page.screenshot(path="build/apps-page.png")
+    open_internal.click()
+    assert builtins.is_visible() and external.is_hidden() and page.locator("#check").is_hidden()
+    assert open_internal.get_attribute("aria-current") == "page" and page.evaluate("onBuiltins")
     page.screenshot(path="build/builtins.png")
+    builtins.get_by_role("button", name="App Organizer", exact=True).click()
     assert page.evaluate("openedOrganizer")
-    page.set_viewport_size({"width": 320, "height": 800})
-    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    builtins.get_by_role("button", name="Notes", exact=True).click()
+    assert page.evaluate("openedNotes")
+    assert "aren’t backed up" in builtins.inner_text()
+    assert builtins.locator(".art .symbol").count() == 2
+    builtins.get_by_label("Add Notes widget").click()
+    assert page.evaluate("pin") == "notes" and "drag Notes" in page.locator("dialog").inner_text()
+    page.get_by_label("Close").click()
+    builtins.get_by_label("Add App Organizer widget").click()
+    assert page.evaluate("pin") == "organizer" and "already added" in page.locator("dialog").inner_text()
+    page.get_by_label("Close").click()
+    page.evaluate("refresh()")
+    assert builtins.is_visible() and external.is_hidden()
+    for width in (320, 360, 390, 740, 960):
+        page.set_viewport_size({"width": width, "height": 800})
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        assert page.locator("#notes").bounding_box()["y"] < nav.bounding_box()["y"]
     page.set_viewport_size({"width": 390, "height": 840})
+    assert page.evaluate("back()") and external.is_visible() and builtins.is_hidden()
+    assert not page.evaluate("back()")
+    page.get_by_label("Search apps").fill("bills")
+    open_internal.click()
+    open_external.click()
+    assert page.get_by_label("Search apps").input_value() == "bills"
+    page.get_by_label("Search apps").clear()
+    assert page.evaluate("checks") == 0 and not page.evaluate("onBuiltins")
+    print("Separate pages, navigation, note warning, Android Back and search retention passed.")
     manager = "Hunters Everything App"
     cards = page.locator("article h3")
     title = page.locator("#update-title")
     check = page.locator("#check")
     apply = page.locator("#apply")
     search = page.get_by_label("Search apps")
-    assert page.locator("nav").count() == 0
-    assert check.inner_text() == "Check now"
+    assert nav.get_by_role("button").count() == 2
+    assert check.inner_text() == "Check updates" and page.locator("header #check").is_visible()
+    assert page.locator("#updates").is_hidden()
     assert title.inner_text() == "App updates"
     assert page.evaluate("checks") == 0
     assert cards.all_inner_texts() == ["Drift Player", "WIMPD"]
@@ -141,6 +180,8 @@ with sync_playwright() as p:
             model.apps.hunters.downloadable=true; model.apps.vault.issue='No release'; refresh()""")
         assert check.is_enabled() and apply.is_hidden()
         assert title.inner_text() == "Up to date"
+        assert page.locator("#last-check").is_visible()
+        assert "Up to date" in page.locator("#last-check").inner_text()
         assert "Checked" in page.locator("#update-detail").inner_text()
         assert page.evaluate("kept.every(node=>node.isConnected) && kept[0].getBoundingClientRect().top===topBefore")
         assert search.input_value() == "bills"
@@ -158,6 +199,11 @@ with sync_playwright() as p:
     page.evaluate("""model.apps.bills={installed:'1.3.0',version:'1.3.3',update:true};
         model.apps.vault={downloadable:true,version:'1.1.99',size:8650000}; refresh()""")
     assert title.inner_text() == "2 updates available"
+    open_internal.click()
+    page.evaluate("refresh()")
+    assert page.locator("#updates").is_hidden() and page.locator("#catalog").is_hidden()
+    open_external.click()
+    assert title.inner_text() == "2 updates available"
     assert page.locator("#hero").is_hidden()
     assert page.locator(".upgrade small").all_inner_texts() == ["Update available"] * 2
     assert page.locator(".upgrade button").all_inner_texts() == ["Update app"] * 2
@@ -168,6 +214,11 @@ with sync_playwright() as p:
     assert page.evaluate("selected") == "vault"
     search.fill("windows")
     assert cards.all_inner_texts() == ["Account Security"]
+    assert title.inner_text() == "2 updates available"
+    open_internal.click()
+    page.evaluate("refresh()")
+    assert page.locator("#updates").is_hidden() and page.locator("#catalog").is_hidden()
+    open_external.click()
     assert title.inner_text() == "2 updates available"
     search.clear()
     for order in ("name", "size", "default"):
@@ -224,8 +275,10 @@ with sync_playwright() as p:
     for width in (320, 360, 390, 740, 960, 1360):
         page.set_viewport_size({"width": width, "height": 840})
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
-        assert page.evaluate("""document.querySelector('#check').getBoundingClientRect().right
-            <= document.querySelector('#updates').getBoundingClientRect().right""")
+        assert page.evaluate("""document.querySelector('.brand').getBoundingClientRect().right
+            <= document.querySelector('#check').getBoundingClientRect().left &&
+            document.querySelector('#check').getBoundingClientRect().right
+            <= document.querySelector('#settings').getBoundingClientRect().left""")
     page.evaluate("model.apps.bills={installed:'1.3.3'}; refresh()")
     assert title.inner_text() == "1 update available"
     apply.click()
@@ -242,7 +295,7 @@ with sync_playwright() as p:
     touch.on("pageerror", lambda err: errors.append(err))
     touch.add_init_script("""window.tapped = [];
         window.model = {apps:{player:{installed:'2.17'},timer:{installed:'2.17'}}};
-        window.Hunters = {state:()=>JSON.stringify(model), select:id=>tapped.push(id)}""")
+        window.Hunters = {state:()=>JSON.stringify(model), organizer:()=>{},notes:()=>{},select:id=>tapped.push(id)}""")
     touch.goto(url)
     touch.evaluate("document.fonts.ready")
     session = touch.context.new_cdp_session(touch)
@@ -281,7 +334,7 @@ with sync_playwright() as p:
     touch.emulate_media(reduced_motion="reduce")
     swipe(300, 250, -212)
     assert heading.inner_text() == "WIMPD"
-    swipe(200, 350, 8, -150)
+    swipe(200, 270, 8, -150)
     assert heading.inner_text() == "WIMPD" and touch.evaluate("scrollY") > 0
     touch.evaluate("window.scrollTo(0,0); delete model.apps.timer; refresh()")
     swipe(300, 250, -195)

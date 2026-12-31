@@ -2,6 +2,8 @@
 function artwork(app, key = app) {
   const [night, mid, light, edge, base] = {
     hunters: ['#191541','#513AC8','#AA99FF','#DCD7FF','#8272FF'],
+    organizer: ['#151C55','#5A51D8','#74E9FF','#CFE5FF','#7E85FF'],
+    notes:   ['#582241','#BC4A32','#FFD078','#FFE6A9','#FF963C'],
     player:  ['#061F51','#155BAF','#72D7FF','#CBF6FF','#25A3F8'],
     bills:   ['#41142D','#B1324A','#FFB16B','#FFDFB2','#FF7556'],
     vault:   ['#242342','#354774','#96C7FB','#DAF1FF','#6C92ED']
@@ -18,6 +20,16 @@ function artwork(app, key = app) {
       <path fill="${face}" fill-rule="evenodd" d="M17 34L45 19Q50 16 55 19L83 34Q88 37 83 40L55 55Q50 58 45 55L17 40Q12 37 17 34Z
         M43 28L28 36Q26 37 28 38L43 46L48 43L37 37L48 31Z M57 28L52 31L63 37L52 43L57 46L72 38Q74 37 72 36Z"/>
       <path d="M34 58L46 64Q50 66 54 64L66 58L53 65Q50 66.5 47 65Z" fill="#fff" opacity=".65"/>`,
+    organizer: `
+      <path fill="${ink}" d="M16 32Q16 25 23 25H41L49 33H76Q84 33 84 41V67Q84 76 75 76H25Q16 76 16 67Z"/>
+      <path fill="${tint}" d="M22 38Q22 34 27 34L73 28Q78 27 78 33V67H22Z"/>
+      <path fill="${face}" fill-rule="evenodd" d="M14 47Q13 40 21 40H79Q87 40 86 47L82 68Q81 75 74 75H26Q19 75 18 68Z M38 52Q34 55 38 58H62Q66 55 62 52Z"/>
+      <path fill="#fff" opacity=".7" d="M27 25H40L48 32H44L39 28Z"/>`,
+    notes: `
+      <path fill="${ink}" d="M22 25Q22 18 30 18H70Q78 18 78 26V74Q78 82 70 82H30Q22 82 22 74Z"/>
+      <path fill="${tint}" d="M22 42H78V68Q78 76 70 76H30Q22 76 22 68Z"/>
+      <path fill="${face}" fill-rule="evenodd" d="M22 25Q22 17 30 17H70Q78 17 78 25V55L60 73H30Q22 73 22 65Z M35 32Q32 35 35 38H65Q68 35 65 32Z M35 44Q32 47 35 50H59Q62 47 59 44Z M35 56Q32 59 35 62H48Q51 59 48 56Z"/>
+      <path fill="${tint}" d="M60 73V62Q60 55 67 55H78Z"/>`,
     player: `
       <path fill="${face}" d="M27 70V26Q27 14 38 20L78 43Q89 49 78 56L74 58C63 47 54 49 43 56Q31 64 27 70Z"/>
       <path fill="${tint}" d="M27 71C40 70 49 45 74 58L62 65C47 60 40 78 29 79Q27 77 27 71Z"/>
@@ -56,6 +68,8 @@ function icon(name) {
     phone:'<rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10.5 18.5h3"/>',
     desktop:'<rect x="2" y="3" width="20" height="14" rx="2.5"/><path d="M12 17v4m-4 0h8"/>',
     globe:'<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/>',
+    layers:'<path d="m12 2 10 5-10 5L2 7l10-5Zm-10 10 10 5 10-5M2 17l10 5 10-5"/>',
+    addWidget:'<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/><path d="M14 6.5h7M17.5 3v7"/>',
     apps:'<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
     refresh:'<path d="M21 10a9 9 0 0 0-15-4l-3 4m0-6v6h6m-6 4a9 9 0 0 0 15 4l3-4m0 6v-6h-6"/>',
     gear:'<path d="M10 2h4l.7 2.7 2.1 1.2 2.7-.7 2 3.5-1.9 2v2.6l1.9 2-2 3.5-2.7-.7-2.1 1.2L14 22h-4l-.7-2.7-2.1-1.2-2.7.7-2-3.5 1.9-2v-2.6l-1.9-2 2-3.5 2.7.7 2.1-1.2Z"/><circle cx="12" cy="12" r="3.4"/>',

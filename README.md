@@ -4,11 +4,23 @@
 
 ![Hunters Everything App, Drift Player and WIMPD icon set](docs/launcher.png)
 
-[View the phone layout](docs/catalog.png) · [Preview the home screen with and without updates](docs/colors.png)
+[Apps](docs/apps-page.png) · [Built-in apps](docs/builtins.png) · [Notes](docs/notes.png)
 
 Install the APK on Android 8 or later with an up-to-date Android System WebView. Open Hunters Everything App, choose an app and tap **Download**. Android may ask you to allow installations from Hunters Everything App. Return to the app and confirm the installation. Drift Player and WIMPD are bundled for offline installation.
 
-## Organize apps on your phone
+## Built-in apps
+
+Tap **Built-in apps** in the bottom bar to open Notes or App Organizer. Both are part of Hunters, work offline and update with Hunters. Tap **Apps** to return to your downloads and check for updates.
+
+Each built-in app has an **Add home screen widget** button. Approve Android’s placement prompt for a 1 × 1 icon that opens that app directly. If your launcher needs manual placement, long-press an empty area, select **Widgets → Hunters Everything App** and choose **Notes** or **App Organizer**. The widget shows just the icon and label. Long-press it and choose **Remove** to take it off the home screen.
+
+### Notes
+
+**Notes aren’t backed up. Don’t keep anything important here.** They live only in this installation of Hunters. Losing the phone, clearing app data or uninstalling Hunters can mean losing every note. App Organizer’s layout backups do not include notes.
+
+Open **Built-in apps → Notes → + New note**. Titles are optional. Text saves locally as you type. Tap **Done** to finish. Search titles or text from the list and tap an entry to edit it. Deleting a note requires confirmation and cannot be undone. [See the editor](docs/notes-editor.png).
+
+### Organize apps on your phone
 
 In **Built-in apps**, open **App Organizer**. Preview the folders and tap **Apply & add to home screen**. Place a 4 × 4 grid with up to 16 apps and folders per page, or tap a single item to request its own shortcut. Android asks you to confirm placement. For an existing layout, tap **Add to home screen**.
 
@@ -35,7 +47,7 @@ Swipe left or right on the featured banner to switch apps, or tap its arrows. Th
 
 ## Manual updates
 
-Tap **Check now** at the top of the home screen. Hunters checks public releases for itself and the supported apps, up to three repositories at a time. Checks are manual and require no GitHub account. If you still have the older two-tab layout, use **Updates → Check now** to upgrade Hunters first.
+Tap **Check updates** beside Settings on the **Apps** page. Hunters checks public releases for itself and the supported apps, up to three repositories at a time. Checks are manual and require no GitHub account. On earlier releases, tap **Check now** on the home screen or the old Updates tab.
 
 - [When updates are available](docs/updates.png), the banner names the apps. Each affected row moves to the top and shows the installed and new versions. Tap **Update app** on that row to install just that update.
 - With multiple updates, tap **Update all apps** to install them one at a time. Confirm each Android prompt. Cancel to stop the queue. Hunters updates itself last and skips uninstalled apps.
@@ -63,7 +75,7 @@ Hunters uses a violet stack with code brackets, Drift Player a blue wave and pla
 
 ## Build and test
 
-Open the repository root in Android Studio with JDK 21, Android SDK platform 35 and build tools 35.0.0. Sync the included Gradle wrapper and select the app module. The native organizer is in `app/kotlin`, the installer and update engine are in `app/java`, and the catalog is in `app/assets`. Use a separate test device or emulator for debug builds because their certificate differs from the published APK. Keep the published app and its local backups installed.
+Open the repository root in Android Studio with JDK 21, Android SDK platform 35 and build tools 35.0.0. Sync the included Gradle wrapper and select the app module. The native organizer, Notes and quick-access widgets are in `app/kotlin`, the installer and update engine are in `app/java`, and the catalog is in `app/assets`. Use a separate test device or emulator for debug builds because their certificate differs from the published APK. Keep the published app and its local backups installed.
 
 The first build needs network access for dependencies and two pinned public APKs. Gradle checks their SHA-256 and caches them in `build/cache`. The release script also verifies their signatures. For command-line builds use Linux, Bash, OpenSSL and curl. Set `ANDROID_HOME` to the SDK directory.
 
@@ -71,7 +83,7 @@ Keep the original `hunters.p12` and `signing.pass` together in a protected direc
 
 ```sh
 ./gradlew :app:assembleDebug  # development APK for a test device
-./gradlew :app:testDebugUnitTest  # Android 13 and 15 organizer tests, plus captures under app/build/organizer-previews
+./gradlew :app:testDebugUnitTest  # Android 13 and 15 tests. Captures under app/build/notes-previews and app/build/organizer-previews
 ./build.sh                    # signed output in build/Hunters-Everything-App.apk
 tests/updates.sh              # release selection and install queue tests, requires Maven Central once
 tests/updates.sh live         # resolve and verify live APKs via public HTTPS
@@ -85,7 +97,7 @@ python3 serve.py              # local browser catalog on port 8080 using downloa
 1. Increase `versionCode` and `versionName` in `app/AndroidManifest.xml` and the fallback version in `app/assets/app.js`. Build with the original key and run the tests above.
 2. Copy `build/Hunters-Everything-App.apk` to both `downloads/Hunters-Everything-App.apk` and the legacy `downloads/Hunters-All-in-One-App.apk` path. Copy `build/latest.json` to `downloads/latest.json`. Commit the reviewed files and push to main.
 3. Write the release highlights without a download link in `build/notes.md`. Run `python3 tools/publish.py build/notes.md` with the GitHub CLI authenticated to preview the release and verify the public APK. Add `--publish` to publish and test the live update paths.
-4. Use **Check now** on the previous Android version to confirm the upgrade. To retry the public checks independently, run `tests/updates.sh verify-release`.
+4. Use **Check updates** (formerly **Check now**) on the previous Android version to confirm the upgrade. To retry the public checks independently, run `tests/updates.sh verify-release`.
 
 The release tool puts a link to the exact Git commit first. Older Hunters versions use this URL as the download cache key. Each build gets a different URL. Keep the release tag pointing to that same commit so newer clients can verify the tagged APK against `latest.json`. GitHub may briefly cache a previous release list or branch file.
 

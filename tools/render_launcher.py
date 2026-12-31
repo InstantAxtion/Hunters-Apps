@@ -1,4 +1,4 @@
-"""Render our SVG marks at Android xxxhdpi. Only Hunters resources ship here."""
+"""Render our SVG marks at Android xxxhdpi. Hunters and its two built-in app widgets share the same artwork as the catalog."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -32,6 +32,9 @@ with sync_playwright() as playwright:
             page.screenshot(path=out / f'launcher_{layer}.png', omit_background=True)
     # Export the native app headers alongside the layers for their own repositories.
     page.set_viewport_size({'width': 192, 'height': 192})
+    for app in ('organizer', 'notes'):
+        page.evaluate("id => {document.body.innerHTML = artwork(id)}", app)
+        page.screenshot(path=root / 'app/res/drawable-xxxhdpi' / f'builtin_{app}.png', omit_background=True)
     page.evaluate("document.body.innerHTML = artwork('player')")
     page.screenshot(path=exports / 'player/drift_badge.png', omit_background=True)
     svg = page.evaluate("artwork('bills','wimpd').replace('class=\"art\"', 'width=\"36\" height=\"36\"')")

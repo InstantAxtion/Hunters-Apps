@@ -42,7 +42,6 @@ main{padding:12px 0 64px}
 #updates.available:after{background:linear-gradient(90deg,#261b4a 0%,#261b4ad9 39%,transparent 96%)}
 #updates.available #update-title{font-size:clamp(30px,4vw,45px);letter-spacing:-.045em;line-height:1.16}
 #updates.available #update-detail{color:#ebe8ff;font-size:16px;line-height:1.5;margin-top:7px}
-#updates.available #check{background:#181932b8;color:white;border:1px solid #ffffff52}
 #apply{padding:0 22px;background:#d6c7ff}
 #apply:disabled{opacity:.66}
 .issue{display:block;margin-top:6px;color:#ffb58f}
@@ -215,21 +214,58 @@ dialog .primary{margin-top:18px;width:100%}
 .brand small{display:block;margin-top:3px;letter-spacing:0;font-weight:520;font-size:13px;color:var(--accent)}
 @media(max-width:700px){.brand small{font-size:12px}}
 
-#builtins{margin:34px 0 0}
-#builtins h2{margin-bottom:15px}
-#organize{width:100%;text-align:left;gap:16px;padding:18px 20px;border:1px solid #403859;border-radius:20px;background:linear-gradient(110deg,#292340,#1b1c2c 73%)}
-#organize>svg{width:56px;height:56px;flex:none}
+/* On Android each page scrolls independently above the permanent navigation. */
+.with-pages main{padding-bottom:108px}
+.with-pages #message{bottom:94px}
+#pages{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#191929;border-top:1px solid #343247;display:flex;justify-content:center;padding:7px 0 9px}
+#pages button{width:min(50%,250px);min-height:56px;flex-direction:column;gap:3px;color:#bdbdd0;font-size:13px;font-weight:570}
+#pages i{height:31px;width:66px;justify-content:center;border-radius:18px}
+#pages .icon{width:22px;height:22px}
+#pages [aria-current]{color:#d2bfff;font-weight:720}
+#pages [aria-current] i{background:#433462}
+#builtins{max-width:800px;margin:19px auto 0}
+#builtins h2{font-size:32px;letter-spacing:-1.3px}
+.builtin-intro{margin:6px 0 23px;color:var(--muted)}
+.builtin-list{display:grid;gap:14px}
+.builtin{width:100%;border:1px solid #403859;border-radius:20px;background:linear-gradient(110deg,#292340,#1b1c2c 73%)}
+.builtin-main{width:100%;text-align:left;gap:16px;padding:20px}
+.builtin .art{width:60px;height:60px;flex:none}
+.add-widget{margin:0 18px;min-height:48px;width:calc(100% - 36px);border-top:1px solid #ffffff18;color:#d3c4ff;font-size:14px}
+.add-widget .icon{width:17px;height:17px}
 .builtin-name{flex:1;font-size:19px;line-height:1.25;letter-spacing:-.4px;font-weight:720}
-.builtin-name small{display:block;color:#c7c3dc;font-size:14px;line-height:1.38;letter-spacing:0;font-weight:450;margin-top:4px}
+.builtin-name small{display:block;color:#c7c3dc;font-size:14px;line-height:1.4;letter-spacing:0;font-weight:450;margin-top:5px}
 .builtin-open{display:flex;align-items:center;gap:4px;padding:10px 11px 10px 15px;background:#423562;color:#e2d8ff;border-radius:24px;font-size:14px}
 .builtin-open .icon{width:15px;height:15px}
+[data-tool="notes"]{background:linear-gradient(110deg,#36252b,#211d29 73%);border-color:#4c353e}
+[data-tool="notes"] .builtin-open{color:#ffca9d;background:#513239}
+[data-tool="notes"] small{color:#dbc5c3}
 @media(max-width:700px){
- #builtins{margin-top:22px}
- #builtins h2{margin-bottom:12px}
- #organize{gap:12px;padding:15px 13px;border-radius:17px}
- #organize>svg{width:46px;height:46px}
- .builtin-name{font-size:17px}
+ #builtins{margin-top:18px}
+ #builtins h2{font-size:28px}
+ .builtin-intro{font-size:14px}
+ .builtin{border-radius:18px}
+ .builtin-main{gap:12px;padding:18px 13px}
+ .builtin .art{width:50px;height:50px}
+ .builtin-name{font-size:18px}
  .builtin-name small{font-size:13px}
  .builtin-open{font-size:13px;padding:9px 8px 9px 11px;gap:1px}
 }
 @media(max-width:359px){.builtin-open{font-size:0;padding:8px}.builtin-open .icon{width:18px;height:18px}}
+[data-tool="notes"] .add-widget{color:#ffc59f}
+#header-check{display:flex;flex-direction:column;align-items:center;gap:4px}
+#header-check #check{width:154px;height:43px;background:#382e56;font-size:14px;border-radius:24px;padding:0 7px;white-space:nowrap}
+#last-check{font-size:11px;font-weight:520;color:#c2bdd7;white-space:nowrap}
+@media(max-width:700px){
+ #header-check #check{width:137px;height:39px;gap:6px;font-size:13px}
+ #header-check #check .icon{width:16px;height:16px}
+ .with-pages .tools{gap:4px}
+}
+@media(max-width:360px){
+ #header-check #check{width:104px;padding:0 5px;font-size:12px}
+ #header-check #check .icon{display:none}
+ .with-pages .tools{gap:1px}
+ .with-pages .brand{gap:7px}
+ .with-pages .brand small{font-size:11px}
+ #last-check{font-size:10px}
+}
+@media(max-width:320px){.with-pages .brand .art{width:34px;height:34px}}
