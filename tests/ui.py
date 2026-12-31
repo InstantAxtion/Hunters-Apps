@@ -65,8 +65,6 @@ with sync_playwright() as p:
         page.get_by_text("Clear search").click()
         if width == 390:
             for name in ("Drift Player", "WIMPD", "Hunters Everything App"):
-                if name == "Hunters Everything App":
-                    page.get_by_text("Updates", exact=True).click()
                 with page.expect_download() as download:
                     page.get_by_role("button", name=f"Download {name}").first.click()
                 data = download.value.path().read_bytes()
@@ -79,141 +77,141 @@ with sync_playwright() as p:
                 print("Verified download", filename, hashlib.sha256(data).hexdigest())
         page.close()
     page = browser.new_page(viewport={"width": 390, "height": 840})
+    page.set_default_timeout(3500)
     page.on("pageerror", lambda err: errors.append(err))
-    page.add_init_script("""window.checks = 0; window.Hunters = {
-        state: () => JSON.stringify({apps:{
-            player:{installed:'2.10'}, bills:{installed:'1.0.0', update:true},
-            hunters:{installed:'1.1.2',update:true,version:'1.1.3'},
-            vault: window.checks ? {downloadable:true,version:'1.1.99',size:8650000} : {installed:'1.0.0',downloadable:false}
-        }}),
-        select: id => window.selected=id, check: () => { window.checks++; refresh(); }
+    page.add_init_script("""window.checks = 0;
+    window.model = {apps: {
+        hunters:{installed:'1.2.0'}, player:{installed:'2.16',version:'2.16'},
+        vault:{installed:'1.0.0',downloadable:false}
+    }};
+    window.Hunters = {
+        state: () => JSON.stringify(model),
+        select: id => window.selected=id,
+        update: id => window.updated=id,
+        check: () => { window.checks++; model.checking=true; refresh(); }
     }""")
     page.goto(url)
-    assert page.locator("#featured h1").inner_text() == "WIMPD"
-    assert page.locator("article h3").all_inner_texts() == ["WIMPD", "Drift Player"]
+    page.evaluate("document.fonts.ready")
+    manager = "Hunters Everything App"
+    cards = page.locator("article h3")
+    title = page.locator("#update-title")
+    check = page.locator("#check")
+    apply = page.locator("#apply")
+    search = page.get_by_label("Search apps")
+    assert page.locator("nav").count() == 0
+    assert check.inner_text() == "Check now"
+    assert title.inner_text() == "App updates"
+    assert page.evaluate("checks") == 0
+    assert cards.all_inner_texts() == ["Drift Player", "WIMPD"]
+    assert "Account Security" not in page.locator("body").inner_text()
+    assert "Connect GitHub" not in page.locator("body").inner_text()
+    assert apply.is_hidden()
     page.get_by_label("Open Drift Player").first.click()
     assert page.evaluate("window.selected") == "player"
-    assert "Account Security" not in page.locator("#cards").inner_text()
-    page.locator("nav button").last.click()
-    assert "Account Security" not in page.locator("#updates").inner_text()
-    assert "v1.1.2 → v1.1.3" in page.locator("#updates").inner_text()
-    assert "Connect GitHub" not in page.locator("body").inner_text()
-    assert page.locator("#updates .platform").all_inner_texts() == ["Android"] * 3
-    assert page.evaluate("window.checks") == 0
-    page.get_by_role("button", name="Check now", exact=True).click()
-    assert page.evaluate("window.checks") == 1
-    manager = "Hunters Everything App"
-    update_names = page.locator("#updates .title h3")
-    assert update_names.all_inner_texts() == [manager, "WIMPD", "Drift Player", "Account Security"]
-    page.get_by_label("Download Account Security").click()
-    assert page.evaluate("window.selected") == "vault"
-    page.locator("nav button").first.click()
-    assert page.locator("article").count() == 3
-    assert page.locator("#count").inner_text() == "3"
-    assert page.get_by_label("Download Account Security").is_visible()
-    page.get_by_label("Search apps").fill("windows")
-    assert page.locator("article h3").all_inner_texts() == ["Account Security"]
-    assert page.locator("article .platform").all_inner_texts() == ["Android", "Windows"]
-    page.get_by_label("Search apps").fill("")
-    cards = page.locator("article h3")
-    for order in ("name", "size", "default"):
-        page.get_by_label("Sort apps").select_option(order)
-        assert cards.all_inner_texts() == ["WIMPD", "Drift Player", "Account Security"]
-    page.get_by_label("Search apps").fill("a")
-    assert cards.all_inner_texts() == ["WIMPD", "Drift Player", "Account Security"]
-    page.get_by_label("Search apps").fill("")
-    page.locator("nav button").last.click()
-    for name, key in (("WIMPD","bills"),("Hunters Everything App","hunters")):
-        page.get_by_role("button", name="Update " + name, exact=True).click()
-        assert page.evaluate("window.selected") == key
     page.get_by_label("Settings").click()
     assert "token" not in page.locator("dialog").inner_text().lower()
     assert page.get_by_role("checkbox").count() == 0
-    assert page.evaluate("window.checks") == 1
     page.get_by_label("Close").click()
-    # Model a fresh Android snapshot after WIMPD updates and Drift Player is removed.
-    page.evaluate("""() => {
-        window.Hunters.state = () => JSON.stringify({apps:{
-            hunters:{installed:'1.1.0'}, bills:{installed:'1.1.0'},
-            vault:{version:'1.1', installed:'1.0', downloadable:true, update:true}
-        }});
-        refresh();
-    }""")
-    assert update_names.all_inner_texts() == ["Account Security", manager, "WIMPD", "Drift Player"]
-    page.locator("nav button").first.click()
+    # New timestamps, cache state and hidden vault errors must leave the UI in place.
+    page.get_by_label("Next featured app").click()
+    search.fill("bills")
+    page.evaluate("""window.kept=[document.querySelector('article'),document.querySelector('h1'),
+        document.querySelector('#check')]; window.topBefore=kept[0].getBoundingClientRect().top""")
+    for n in (1, 2):
+        check.click()
+        assert check.is_disabled() and check.inner_text() == "Checking…"
+        assert page.locator("article button").is_disabled()
+        page.evaluate("document.querySelector('#check').click()")
+        assert page.evaluate("checks") == n
+        page.evaluate("""model.checking=false; model.checked=Date.now();
+            model.apps.hunters.downloadable=true; model.apps.vault.issue='No release'; refresh()""")
+        assert check.is_enabled() and apply.is_hidden()
+        assert title.inner_text() == "Up to date"
+        assert "Checked" in page.locator("#update-detail").inner_text()
+        assert page.evaluate("kept.every(node=>node.isConnected) && kept[0].getBoundingClientRect().top===topBefore")
+        assert search.input_value() == "bills"
+        assert page.locator("#featured h1").inner_text() == "WIMPD"
+    search.clear()
+    # A self-update must be actionable without leaving the catalog.
+    page.evaluate("""model.apps.hunters={installed:'1.1.3',update:true,version:'1.2.0'}; refresh()""")
+    assert title.inner_text() == "1 update available"
+    assert manager in page.locator("#update-detail").inner_text()
+    assert apply.inner_text() == "Update app"
+    assert cards.all_inner_texts() == [manager, "Drift Player", "WIMPD"]
+    assert "v1.1.3 → v1.2.0" in page.locator("article").first.inner_text()
+    apply.click()
+    assert page.evaluate("updated") == "hunters"
+    page.evaluate("""model.apps.bills={installed:'1.3.0',version:'1.3.3',update:true};
+        model.apps.vault={downloadable:true,version:'1.1.99',size:8650000}; refresh()""")
+    assert title.inner_text() == "2 updates available"
+    assert page.locator("#hero").is_hidden()
+    assert page.locator(".upgrade small").all_inner_texts() == ["Update available"] * 2
+    assert page.locator(".upgrade button").all_inner_texts() == ["Update app"] * 2
+    assert apply.inner_text() == "Update all apps"
+    assert page.locator("article .platform").all_inner_texts() == ["Android"] * 4 + ["Windows"]
+    assert "8+" not in page.locator("body").inner_text()
+    page.get_by_label("Download Account Security").click()
+    assert page.evaluate("selected") == "vault"
+    search.fill("windows")
+    assert cards.all_inner_texts() == ["Account Security"]
+    assert title.inner_text() == "2 updates available"
+    search.clear()
+    for order in ("name", "size", "default"):
+        page.get_by_label("Sort apps").select_option(order)
+        assert cards.all_inner_texts()[2:] == ["Drift Player", "Account Security"]
+    for name, key in (("WIMPD", "bills"), (manager, "hunters")):
+        page.get_by_role("button", name="Update " + name, exact=True).click()
+        assert page.evaluate("updated") == key
+    apply.click()
+    assert page.evaluate("updated") == "all"
+    page.evaluate("Object.assign(model,{installing:'bills',position:1,total:2}); refresh()")
+    assert "Updating 1 of 2" == title.inner_text()
+    assert "WIMPD" in page.locator("#update-detail").inner_text()
+    assert check.is_hidden() and apply.is_hidden()
+    assert page.locator("article button:enabled").count() == 0
+    page.evaluate("""delete model.installing; model.apps.player={};
+        model.apps.hunters={installed:'1.2.0'}; model.apps.bills={installed:'1.3.3'};
+        model.apps.vault={version:'1.1', installed:'1.0', downloadable:true, update:true}; refresh()""")
     assert cards.all_inner_texts() == ["Account Security", "WIMPD", "Drift Player"]
-    page.get_by_label("Sort apps").select_option("name")
-    assert cards.all_inner_texts() == ["Account Security", "WIMPD", "Drift Player"]
-    page.get_by_label("Search apps").fill("media")
-    assert cards.all_inner_texts() == ["Drift Player"]
-    assert page.evaluate("window.checks") == 1
-    # Only the timer edition is present. It uses the existing entry and never adds a badge.
-    page.get_by_label("Search apps").fill("")
-    page.evaluate("""() => {
-        window.player = {installed:'1.0', version:'1.0', timerOnly:true, downloadable:false, update:false};
-        window.Hunters.state = () => JSON.stringify({apps:{
-            player:window.player, hunters:{installed:'1.1.0'}
-        }});
-        refresh();
-    }""")
+    assert page.locator("article").get_by_label("Download Drift Player").is_visible()
+    # Timer-only installations use one entry and cannot be updated or downloaded.
+    page.evaluate("""model.apps={player:{installed:'1.0',version:'1.0',timerOnly:true,downloadable:false},
+        hunters:{installed:'1.2.0'}}; refresh()""")
     timer_status = "Installed · Up to date"
     assert cards.all_inner_texts() == ["Drift Player Timer", "WIMPD"]
     assert page.locator("#featured h1").inner_text() == "Drift Player Timer"
     assert page.get_by_label("Download Drift Player Timer").count() == 0
-    page.get_by_label("Search apps").fill("timer")
+    search.fill("timer")
     assert cards.all_inner_texts() == ["Drift Player Timer"]
-    page.get_by_label("Search apps").clear()
+    search.clear()
     assert page.locator("#featured .meta").inner_text() == timer_status
     assert page.locator("article .meta").first.inner_text() == timer_status
     assert page.get_by_label("Open Drift Player Timer", exact=True).count() == 2
-    assert page.locator("#badge").is_hidden()
-    for width in (320, 390, 960):
+    page.get_by_label("Open Drift Player Timer").first.click()
+    assert page.evaluate("selected") == "player"
+    assert apply.is_hidden()
+    page.evaluate("""model.apps.player={installed:'2.15',version:'2.16',update:true};
+        model.apps.bills={installed:'1.3.0',version:'1.3.3',update:true}; refresh()""")
+    assert cards.all_inner_texts() == ["Drift Player", "WIMPD"]
+    assert page.locator("article .meta").all_inner_texts() == ["v2.15 → v2.16", "v1.3.0 → v1.3.3"]
+    assert "Drift Player Timer" not in page.locator("body").inner_text()
+    for width in (320, 360, 390, 740, 960, 1360):
         page.set_viewport_size({"width": width, "height": 840})
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
-    page.locator("nav button").last.click()
-    page.get_by_role("button", name="Check now").click()
-    assert update_names.all_inner_texts() == [manager, "Drift Player Timer", "WIMPD"]
-    assert page.locator("#updates").get_by_text(timer_status, exact=True).count() == 1
-    assert not page.locator("#badge").is_visible()
-    page.get_by_label("Open Drift Player Timer", exact=True).click()
-    assert page.evaluate("window.selected") == "player"
-    # Installing a managed edition restores updates. Removing both restores Download.
-    page.evaluate("window.player = {installed:'2.10', version:'2.11', update:true}; refresh()")
-    assert update_names.first.inner_text() == "Drift Player"
-    assert page.get_by_label("Update Drift Player", exact=True).is_visible()
-    assert "Drift Player Timer" not in page.locator("#updates").inner_text()
-    assert page.locator("#badge").inner_text() == "1"
-    page.evaluate("window.player = {}; refresh()")
-    assert page.get_by_label("Download Drift Player").is_visible()
-    assert timer_status not in page.locator("#updates").inner_text()
-    # Multiple installed apps can need updates together, including after a failed check.
-    page.set_viewport_size({"width": 320, "height": 850})
-    page.evaluate("""() => {
-        window.apps = {
-            player:{installed:'2.10',version:'2.11',update:true},
-            bills:{installed:'1.2.1',version:'1.3.0',update:true},
-            hunters:{installed:'1.1.0'}
-        };
-        window.Hunters.state = () => JSON.stringify({apps:window.apps, checked:Date.now()});
-        refresh();
-    }""")
-    assert page.locator("#badge").inner_text() == "2"
-    assert "2 updates available" in page.locator("#updates").inner_text()
-    assert update_names.all_inner_texts() == ["Drift Player", "WIMPD", manager]
-    assert action_colors(page, "#updates button[data-app]") == accents
-    assert "8+" not in page.locator("#updates").inner_text()
-    page.locator("nav button").first.click()
-    assert page.locator("article .meta").all_inner_texts() == ["v2.10 → v2.11", "v1.2.1 → v1.3.0"]
-    assert page.evaluate("document.body.scrollWidth <= innerWidth")
-    page.locator("nav button").last.click()
-    page.evaluate("window.apps.bills = {installed:'1.3.0'}; refresh()")
-    assert "1 update available" in page.locator("#updates").inner_text()
-    page.evaluate("window.apps.player = {installed:'2.11', issue:'Check failed.'}; refresh()")
-    assert "Some apps could not be checked" in page.locator("#updates").inner_text()
-    page.evaluate("delete window.apps.player.issue; refresh()")
-    assert "No updates found" in page.locator("#updates").inner_text()
-    assert page.locator("#badge").is_hidden()
+        assert page.evaluate("""document.querySelector('#check').getBoundingClientRect().right
+            <= document.querySelector('#updates').getBoundingClientRect().right""")
+    page.evaluate("model.apps.bills={installed:'1.3.3'}; refresh()")
+    assert title.inner_text() == "1 update available"
+    apply.click()
+    assert page.evaluate("updated") == "player"
+    page.evaluate("model.apps.player={installed:'2.16',issue:'Check failed.'}; refresh()")
+    assert title.inner_text() == "Check incomplete"
+    assert "Check failed." in page.locator("#cards").inner_text()
+    assert apply.is_hidden()
+    page.evaluate("delete model.apps.player.issue; refresh()")
+    assert title.inner_text() == "Up to date"
+    assert page.evaluate("checks") == 2
     assert not errors, errors
-    print("Layout, browsing, downloads and update controls passed.")
+    print("Layout, browsing, downloads, stable manual checks and update controls passed.")
     browser.close()
 server.shutdown()

@@ -12,7 +12,7 @@ import java.io.FileInputStream;
 import java.io.OutputStream;
 
 public final class InstallResult extends BroadcastReceiver {
-    static void install(Context context, App app, File file) throws Exception {
+    static int install(Context context, App app, File file) throws Exception {
         PackageInstaller installer = context.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -29,10 +29,11 @@ public final class InstallResult extends BroadcastReceiver {
                 session.fsync(out);
             }
             Intent callback = new Intent(context, InstallResult.class)
-                    .putExtra("app", app.id);
+                    .putExtra("app", app.id).putExtra("session", sessionId);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
             session.commit(PendingIntent.getBroadcast(context, sessionId, callback, flags).getIntentSender());
+            return sessionId;
         } catch (Exception e) {
             installer.abandonSession(sessionId);
             throw e;
@@ -42,21 +43,26 @@ public final class InstallResult extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         App app = App.find(intent.getStringExtra("app"));
         int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        int session = intent.getIntExtra("session", intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1));
+        Library library = Library.get(context);
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent approval = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-            if (approval == null) return;
-            if (MainActivity.visible) {
-                try { context.startActivity(approval.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; }
-                catch (RuntimeException ignored) { /* allow a manual retry */ }
+            MainActivity activity = library.foreground;
+            if (approval != null && activity != null) {
+                try { activity.startActivity(approval); return; }
+                catch (RuntimeException ignored) { /* Stop the queue so the user can retry. */ }
             }
-            int id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1);
-            if (id >= 0) context.getPackageManager().getPackageInstaller().abandonSession(id);
-            Toast.makeText(context, "Return to the app and retry installation.", Toast.LENGTH_LONG).show();
-        } else {
-            if (status != PackageInstaller.STATUS_SUCCESS)
-                Toast.makeText(context, app.label + " was not installed.", Toast.LENGTH_LONG).show();
-            Library library = Library.get(context);
-            library.io.execute(library::publish);
+            if (session >= 0) {
+                try { context.getPackageManager().getPackageInstaller().abandonSession(session); }
+                catch (RuntimeException ignored) { /* The session may already be closed. */ }
+            }
         }
+        boolean success = status == PackageInstaller.STATUS_SUCCESS;
+        if (!success) Toast.makeText(context, app.label + " was not installed.", Toast.LENGTH_LONG).show();
+        PendingResult pending = goAsync();
+        library.io.execute(() -> {
+            try { library.installFinished(app, session, success); }
+            finally { pending.finish(); }
+        });
     }
 }

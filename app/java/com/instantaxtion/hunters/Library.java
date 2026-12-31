@@ -29,7 +29,8 @@ final class Library {
     private final SharedPreferences prefs;
     private final EnumMap<App,String> issues = new EnumMap<>(App.class);
     volatile String snapshot = "{\"apps\":{}}";
-    volatile Runnable listener;
+    volatile MainActivity foreground;
+    private final InstallQueue installs = new InstallQueue();
     // Only the serial executor touches the cache, installer and UI snapshot.
     private final EnumMap<App,PackageInfo> checkedFiles = new EnumMap<>(App.class);
     private int pendingChecks;
@@ -185,37 +186,99 @@ final class Library {
                 if (!timerOnly && issues.containsKey(a)) item.put("issue", issues.get(a));
                 apps.put(a.id, item);
             }
-            snapshot = new JSONObject().put("apps", apps)
-                    .put("checking", pendingChecks > 0).put("checked", prefs.getLong("checked",0)).toString();
-            Runnable r = listener;
-            if (r != null) r.run();
+            JSONObject state = new JSONObject().put("apps", apps)
+                    .put("checking", pendingChecks > 0).put("checked", prefs.getLong("checked",0));
+            if (installs.busy()) {
+                state.put("installing", installs.current().id)
+                        .put("position", installs.position()).put("total", installs.total());
+            }
+            String next = state.toString();
+            if (next.equals(snapshot)) return;
+            snapshot = next;
+            MainActivity activity = foreground;
+            if (activity != null) activity.js("window.refresh && refresh()");
         } catch (org.json.JSONException e) { throw new IllegalStateException(e); }
     }
 
     void select(App a, MainActivity activity) {
         io.execute(() -> {
-            try {
-                PackageInfo current = installed(a);
-                PackageInfo next = isTimer(current) ? null : available(a);
-                if (current != null && code(current) >= code(next)) {
-                    activity.open(isTimer(current) ? "Drift Player Timer" : a.label, current.packageName);
-                } else if (next == null) {
-                    activity.message("No verified download yet. Check Updates.");
-                } else if (!pm.canRequestPackageInstalls()) {
-                    activity.requestInstall(a);
-                } else {
-                    activity.message("Preparing " + a.label + "…");
-                    InstallResult.install(context, a, cached(a));
-                }
-            } catch (Exception e) { activity.message("Couldn’t install. Check storage, signature and permissions."); }
+            if (installs.busy() || pendingChecks != 0 || foreground != activity) return;
+            PackageInfo current = installed(a);
+            if (current != null) {
+                activity.open(isTimer(current) ? "Drift Player Timer" : a.label, current.packageName);
+            } else if (a != App.HUNTERS) {
+                installs.download(a);
+                resume();
+            }
         });
     }
 
+    // A null target means all updates that were visible when the user tapped.
+    void update(App target) {
+        if (foreground == null || pendingChecks != 0 || installs.busy()) return;
+        try {
+            installs.updates(new JSONObject(snapshot).getJSONObject("apps"), target);
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        resume();
+    }
+
+    void installPermission(boolean granted) {
+        if (!installs.waitingPermission) return;
+        installs.waitingPermission = false;
+        if (!granted) installs.clear();
+        resume();
+    }
+
+    void installFinished(App a, int session, boolean success) {
+        installs.finish(a, session, success);
+        resume();
+    }
+
+    private void stopInstalls(String reason) {
+        installs.clear();
+        MainActivity activity = foreground;
+        if (activity != null) activity.message(reason);
+    }
+
+    // Always run on io. Either Android's result or onResume can arrive first.
+    void resume() {
+        while (installs.ready()) {
+            MainActivity activity = foreground;
+            if (activity == null) break;
+            App a = installs.current();
+            try {
+                PackageInfo current = installed(a);
+                PackageInfo next = isTimer(current) ? null : available(a);
+                if (installs.updatesOnly()) {
+                    if (current == null || isTimer(current) || (next != null && code(current) >= code(next))) {
+                        installs.skip();
+                        continue;
+                    }
+                } else if (current != null) {
+                    installs.clear();
+                    break;
+                }
+                if (next == null) {
+                    stopInstalls("No verified download for " + a.label + ". Tap Check now.");
+                } else if (!pm.canRequestPackageInstalls()) {
+                    installs.waitingPermission = true;
+                    activity.requestInstall();
+                } else {
+                    installs.session = InstallResult.install(context, a, cached(a));
+                }
+            } catch (Exception e) {
+                stopInstalls("Couldn’t install " + a.label + ". Check storage, signature and permissions.");
+            }
+        }
+        publish();
+    }
+
     void checkForUpdates() {
-        if (pendingChecks != 0) return;
+        if (pendingChecks != 0 || installs.busy()) return;
         GitHub github = new GitHub();
         ExecutorService downloads = Executors.newFixedThreadPool(3);
-        issues.clear();
         try {
             for (App a : App.values()) {
                 if (a == App.PLAYER && isTimer(installed(a))) continue;
@@ -240,6 +303,7 @@ final class Library {
     }
 
     private void complete(App app, String key, Exception failure) {
+        issues.remove(app);
         try {
             if (failure != null) throw failure;
             if (key != null) accept(app, temp(app), key);
@@ -249,9 +313,10 @@ final class Library {
             temp(app).delete();
             if (--pendingChecks == 0) {
                 prefs.edit().putLong("checked", System.currentTimeMillis()).apply();
+                // Present a single consistent result, even when downloads finish out of order.
+                publish();
+                checkedFiles.clear();
             }
-            publish();
-            if (pendingChecks == 0) checkedFiles.clear();
         }
     }
 }

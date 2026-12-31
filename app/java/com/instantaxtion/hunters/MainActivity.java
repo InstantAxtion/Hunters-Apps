@@ -20,14 +20,10 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity {
     private WebView web;
     private Library library;
-    private App pending;
-    static volatile boolean visible;
-    private final Runnable onChange = () -> js("window.refresh && refresh()");
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         library = Library.get(this);
-        if (saved != null && saved.containsKey("pending")) pending = App.find(saved.getString("pending"));
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(16,17,22));
         web.getSettings().setAllowFileAccess(false);
@@ -78,6 +74,10 @@ public final class MainActivity extends Activity {
     private final class Bridge {
         @JavascriptInterface public String state() { return library.snapshot; }
         @JavascriptInterface public void select(String id) { library.select(App.find(id), MainActivity.this); }
+        @JavascriptInterface public void update(String id) {
+            App target = "all".equals(id) ? null : App.find(id);
+            library.io.execute(() -> library.update(target));
+        }
         @JavascriptInterface public void check() { library.io.execute(library::checkForUpdates); }
     }
 
@@ -87,27 +87,24 @@ public final class MainActivity extends Activity {
 
     void message(String text) { js("showMessage(" + JSONObject.quote(text) + ")"); }
 
-    void requestInstall(App app) {
+    void requestInstall() {
         runOnUiThread(() -> {
-            pending = app;
             try {
                 startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + getPackageName())), 42);
-            } catch (RuntimeException e) { pending = null; message("Allow Hunters Everything App to install apps in Settings."); }
+            } catch (RuntimeException e) {
+                message("Couldn’t open Android’s install settings.");
+                library.io.execute(() -> library.installPermission(false));
+            }
         });
-    }
-
-    @Override protected void onSaveInstanceState(Bundle state) {
-        super.onSaveInstanceState(state);
-        if (pending != null) state.putString("pending", pending.id);
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == 42 && pending != null) {
-            if (getPackageManager().canRequestPackageInstalls()) library.select(pending, this);
-            else message("Installation permission was not granted.");
-            pending = null;
+        if (request == 42) {
+            boolean granted = getPackageManager().canRequestPackageInstalls();
+            if (!granted) message("Allow Hunters Everything App to install apps in Settings.");
+            library.io.execute(() -> library.installPermission(granted));
         }
     }
 
@@ -121,14 +118,14 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        visible = true;
-        library.listener = onChange;
-        library.io.execute(library::publish);
+        library.foreground = this;
+        // A check or installer result may have arrived while this WebView was paused.
+        js("window.refresh && refresh()");
+        library.io.execute(library::resume);
     }
 
     @Override protected void onPause() {
-        visible = false;
-        library.listener = null;
+        if (library.foreground == this) library.foreground = null;
         super.onPause();
     }
 

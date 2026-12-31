@@ -12,19 +12,25 @@
 </head>
 <body>
   <header><div class="wrap bar">
-    <button class="brand" data-page="apps" aria-label="Hunters Everything App home">
+    <button class="brand" id="home" aria-label="Hunters Everything App home">
       <i id="brand-mark"></i>
       <span>Hunters <small>Everything App</small></span>
     </button>
-    <nav aria-label="Main">
-      <button data-page="apps" aria-current="page"><i data-icon="apps"></i>Apps</button>
-      <button data-page="updates"><i data-icon="refresh"></i>Updates<span id="badge" hidden></span></button>
-    </nav>
     <div class="tools">
       <button id="settings" aria-label="Settings" title="Settings"><i data-icon="gear"></i></button>
     </div>
   </div></header>
   <main class="wrap">
+    <section id="updates" aria-label="App updates">
+      <div class="update-copy" role="status" aria-atomic="true">
+        <h2 id="update-title"></h2>
+        <p id="update-detail"></p>
+      </div>
+      <div class="update-buttons">
+        <button class="primary" id="apply" hidden><i data-icon="download"></i><span></span></button>
+        <button class="secondary" id="check"><i data-icon="refresh"></i><span>Check now</span></button>
+      </div>
+    </section>
     <section id="hero" aria-label="Featured apps">
       <div class="landscape"></div>
       <div class="feature">
@@ -46,7 +52,6 @@
       </div>
       <div id="cards"></div>
     </div>
-    <section id="updates" hidden></section>
   </main>
   <dialog aria-labelledby="dialog-title"></dialog>
   <div id="message" role="status" hidden></div>
