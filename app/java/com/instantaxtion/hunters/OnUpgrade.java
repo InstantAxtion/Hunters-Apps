@@ -10,6 +10,14 @@ public final class OnUpgrade extends BroadcastReceiver {
         if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) return;
         PendingResult pending = goAsync();
         // Library initializes on this queue before the completion callback runs.
-        Library.get(context).io.execute(pending::finish);
+        Library.get(context).io.execute(() -> {
+            try {
+                QuickAccessWidget.refreshAfterUpgrade(context);
+            } catch (RuntimeException unavailable) {
+                // The launcher also refreshes widgets when it binds them again.
+            } finally {
+                pending.finish();
+            }
+        });
     }
 }

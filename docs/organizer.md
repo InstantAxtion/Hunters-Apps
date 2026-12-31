@@ -7,7 +7,7 @@ Android lets Hunters find launchable apps, provide widgets and request pinned sh
 ## Install or update
 
 - **Already have Hunters?** Tap **Check updates** on the Apps page or **Check now** in an older release, then **Update app** next to **Hunters Everything App**. Approve Android's update prompt. The separate Built-in apps tab is included in version 1.5.0.
-- **First installation?** [Download the signed Android APK](https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.5.0/downloads/Hunters-Everything-App.apk) and open it from Downloads. If Android asks, allow your browser or file manager to install apps from this source. Return to the installer and tap **Install**. You can turn off that permission afterward. A GitHub account is unnecessary.
+- **First installation?** [Download the signed Android APK](https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.5.1/downloads/Hunters-Everything-App.apk) and open it from Downloads. If Android asks, allow your browser or file manager to install apps from this source. Return to the installer and tap **Install**. You can turn off that permission afterward. A GitHub account is unnecessary.
 - Keep your existing data. If Android rejects an update, check the version and signing certificate before proceeding. Uninstalling Hunters or clearing its storage erases local layouts and private copies of screenshots.
 
 Hunters targets Android 15 and supports Android 8.0 and newer with an up-to-date Android System WebView. Widget placement and available space depend on your launcher. The organizer runs on demand, works offline and needs no root, computer, ADB or Samsung account.
@@ -32,13 +32,13 @@ The system file picker grants access only to a picture you choose for a referenc
 
 ### Put an approved layout on your actual home screen
 
-For a single icon to open App Organizer itself, tap **Add home screen widget** on its card in the Built-in apps tab. To place the organized folders instead, use the layout preview inside App Organizer.
+Tap **Add home screen widget** on the App Organizer card in **Built-in apps** for a resizable quick-access icon. New icons request a 2 × 2 space. Long-press an existing widget and drag its edges to enlarge it. If the launcher keeps the previous size locked, remove only the widget and add it again. To place the organized folders, use the layout preview inside App Organizer.
 
 In Preview, tap **Apply & add to home screen → Apply**. This first saves your changes with Undo available. For a layout you already like, open **App Organizer → Add to home screen**. The screen shows up to 16 positions per page. If your drawer and home layouts differ, select which one you want to use. Review every page, including anything you normally hide from the launcher.
 
 | What you want | What to do |
 | --- | --- |
-| The complete layout | Tap **Add 4 × 4 grid → Continue**. Confirm placement in an empty area on your home screen. Browse additional pages with the arrows. Tap a folder to open it in Hunters or an app to launch it directly. |
+| The complete layout | Tap **Add 4 × 4 grid → Continue**. Confirm placement in an empty area on your home screen. Browse additional pages with the arrows. Tap a folder to open it in Hunters or an app to launch it directly. Icons scale with the space in each cell. |
 | A single shortcut | Tap the item in the preview grid, select **Continue**, then confirm in Android. Repeat only for items you want. A folder shortcut opens the named Hunters folder and an individual app shortcut opens that app. |
 | A smaller widget | In App Organizer, tap **Home widget → Add home widget** for **Hunters folders**, a 4 × 2 widget with four positions per page. |
 
@@ -78,7 +78,7 @@ For visual reference, take screenshots of your One UI pages, open folders, dock 
 
 ## Testing
 
-**Version 1.5.0 passed 30 of 30 automated Android tests.** These include 20 organizer tests, six Notes tests and four quick-access widget tests. Android lint reported zero errors and 14 warnings. The Notes tests verified private storage in the no-backup directory, reopening, rotation, searching, autosave and confirmed deletion. The widget tests checked both launch targets, duplicate detection and the fallback for unsupported launchers.
+**Version 1.5.1 passed 32 of 32 automated Android tests.** These include 20 organizer tests, six Notes tests and six quick-access widget tests. Android lint reported zero errors and 13 warnings. The Notes tests verified private storage in the no-backup directory, reopening, rotation, searching, autosave and confirmed deletion. The widget tests checked both launch targets, icon sizing at four widget dimensions, refresh after an upgrade, duplicate detection and the fallback for unsupported launchers.
 
 The release tests use Robolectric with Android 13 and Android 15, native SQLite and Android views. The button test creates sample launchable apps and a widget host, previews a layout, applies it, closes and reopens the activity and uses the Undo button. It compares the serialized layout on both surfaces and the displayed widget labels. Both the compact widget and the 4 × 4 grid return to the saved order. Tests also cover a direct grid request, switching the layout source, grid paging, placement cancellation, manual widget instructions, app and folder shortcut targets, duplicate protection and launchers that cannot pin shortcuts. A deliberately stale widget is refreshed on reopening. The Cancel button was tested before the write started. A second organization exercises **Restore original layout**. Separate tests close and reopen the database, inject cancellations at five checkpoints, interrupt an in-progress write and check corrupted copies, stale previews, missing apps, new installs, locked positions and named restores. Two tests check that canceling a screenshot import leaves no partial picture and that a completed import preserves sample pixel data in private storage.
 

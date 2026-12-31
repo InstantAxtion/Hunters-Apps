@@ -30,11 +30,13 @@ with sync_playwright() as playwright:
                 }
             }""", [app, layer])
             page.screenshot(path=out / f'launcher_{layer}.png', omit_background=True)
-    # Export the native app headers alongside the layers for their own repositories.
-    page.set_viewport_size({'width': 192, 'height': 192})
+    # Render the resizable home screen icons at 144 dp on xxxhdpi.
+    page.set_viewport_size({'width': 576, 'height': 576})
     for app in ('organizer', 'notes'):
         page.evaluate("id => {document.body.innerHTML = artwork(id)}", app)
         page.screenshot(path=root / 'app/res/drawable-xxxhdpi' / f'builtin_{app}.png', omit_background=True)
+    # Export the native app headers alongside the layers for their own repositories.
+    page.set_viewport_size({'width': 192, 'height': 192})
     page.evaluate("document.body.innerHTML = artwork('player')")
     page.screenshot(path=exports / 'player/drift_badge.png', omit_background=True)
     svg = page.evaluate("artwork('bills','wimpd').replace('class=\"art\"', 'width=\"36\" height=\"36\"')")

@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.RemoteViews
 import com.instantaxtion.hunters.notes.NotesActivity
 import com.instantaxtion.hunters.organizer.OrganizerActivity
@@ -20,7 +21,14 @@ enum class BuiltIn(val key: String, val label: Int, val image: Int, val target: 
         OrganizerActivity::class.java, OrganizerWidget::class.java);
 
     // Only ship the icon, name and explicit launch intent to the launcher. No note or layout data.
-    fun views(c: Context) = RemoteViews(c.packageName, R.layout.quick_access).apply {
+    fun views(c: Context, options: Bundle = Bundle.EMPTY) = RemoteViews(c.packageName, R.layout.quick_access).apply {
+        // Launchers keep the old span on upgrade. Use every pixel for the icon in a small cell.
+        val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+        val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+        val fontScale = c.resources.configuration.fontScale.coerceAtLeast(1f)
+        val compact = (width > 0 && width < 84 * fontScale) || (height > 0 && height < 66 + 22 * fontScale)
+        setViewVisibility(R.id.quick_label, if (compact) View.GONE else View.VISIBLE)
+        setContentDescription(R.id.quick_access, c.getString(label))
         setImageViewResource(R.id.quick_icon, image)
         setTextViewText(R.id.quick_label, c.getString(label))
         val open = Intent(c, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -32,10 +40,23 @@ enum class BuiltIn(val key: String, val label: Int, val image: Int, val target: 
 
 abstract class QuickAccessWidget(private val app: BuiltIn) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        for (id in ids) manager.updateAppWidget(id, app.views(context))
+        for (id in ids) manager.updateAppWidget(id, app.views(context, manager.getAppWidgetOptions(id)))
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
+        manager.updateAppWidget(id, app.views(context, options))
     }
 
     companion object {
+        @JvmStatic fun refreshAfterUpgrade(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            for (app in BuiltIn.entries) {
+                for (id in manager.getAppWidgetIds(ComponentName(context, app.provider))) {
+                    manager.updateAppWidget(id, app.views(context, manager.getAppWidgetOptions(id)))
+                }
+            }
+        }
+
         @JvmStatic fun request(context: Context, key: String): String {
             val app = BuiltIn.entries.find { it.key == key } ?: return "invalid"
             return try {
