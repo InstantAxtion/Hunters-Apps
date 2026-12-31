@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0e16">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-src 'none'">
+  <title>Hunter’s</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="icons.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <button class="brand" data-page="apps" aria-label="Hunter’s home">
+      <svg viewBox="0 0 44 39" aria-hidden="true"><path fill="currentColor" d="M10 2H21L17 15H27L31 2H42L32 37H21L25 24H15L11 37H0Z"/><path fill="#fff" d="M17 15H27L25 24H15Z"/></svg>
+      Hunter’s
+    </button>
+    <nav aria-label="Main">
+      <button data-page="apps" aria-current="page"><i data-icon="apps"></i>Apps</button>
+      <button data-page="updates"><i data-icon="refresh"></i>Updates<span id="badge" hidden></span></button>
+    </nav>
+    <div class="tools">
+      <button id="github" aria-label="GitHub connection" title="GitHub connection"><i data-icon="github"></i></button>
+      <button id="settings" aria-label="Settings" title="Settings"><i data-icon="gear"></i></button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <section id="hero" aria-label="Featured apps">
+      <div class="landscape"></div>
+      <div class="feature">
+        <div class="eyebrow"><i data-icon="star"></i>Featured app</div>
+        <div id="featured" aria-live="polite"></div>
+      </div>
+      <div class="pager">
+        <button aria-label="Previous featured app"><i data-icon="prev"></i></button>
+        <button aria-label="Next featured app"><i data-icon="next"></i></button>
+      </div>
+    </section>
+    <div id="catalog">
+      <div class="section-head">
+        <h2>All apps <span id="count"></span></h2>
+        <div class="filters">
+          <label class="search"><i data-icon="search"></i><input aria-label="Search apps" type="search" placeholder="Search apps…" autocomplete="off"></label>
+          <label class="sort" title="Sort apps"><i data-icon="sort"></i><select id="sort" aria-label="Sort apps"><option value="default">Default order</option><option value="name">Name A–Z</option><option value="size">Smallest first</option></select></label>
+        </div>
+      </div>
+      <div id="cards"></div>
+    </div>
+    <section id="updates" hidden></section>
+  </main>
+  <dialog aria-labelledby="dialog-title"></dialog>
+  <div id="message" role="status" hidden></div>
+</body>
+</html>

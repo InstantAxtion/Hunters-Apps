@@ -1,0 +1,9 @@
+<resources>
+    <style name="Hunters" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#090D14</item>
+        <item name="android:statusBarColor">#090D14</item>
+        <item name="android:navigationBarColor">#101720</item>
+        <item name="android:colorAccent">#66EFD2</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
