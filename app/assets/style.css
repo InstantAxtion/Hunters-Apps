@@ -19,7 +19,7 @@ header{border-bottom:1px solid #ffffff12;background:#0c1018}
 .brand svg{width:39px;color:var(--accent)}
 nav{position:absolute;left:50%;transform:translateX(-50%);height:100%;gap:36px}
 nav button{height:100%;padding:0 5px;color:var(--muted);font-size:16px;position:relative}
-nav button[aria-current],nav button:hover,.tools button:hover,.connected,.sort.active{color:var(--accent)}
+nav button[aria-current],nav button:hover,.tools button:hover,.sort.active{color:var(--accent)}
 nav button[aria-current]:after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:3px;background:var(--accent)}
 #badge{border-radius:20px;background:var(--accent);font-size:12px;padding:1px 6px;color:#08251f}
 .tools{gap:10px;color:#d1d8e5}

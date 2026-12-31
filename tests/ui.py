@@ -50,9 +50,9 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 390, "height": 840})
     page.on("pageerror", lambda err: errors.append(err))
     page.add_init_script("""window.Hunters = {
-        state: () => JSON.stringify({connected:true, auto:true, apps:{
+        state: () => JSON.stringify({auto:true, apps:{
             player:{installed:'2.10'}, bills:{installed:'1.0.0', update:true},
-            hunters:{installed:'1.0.0',update:true,version:'1.1.0'},vault:{version:'1.0.99',size:8650000}
+            hunters:{installed:'1.0.1',update:true,version:'1.0.2'},vault:{version:'1.0.99',size:8650000}
         }}),
         select: id => window.selected=id, check: () => window.checked=true,
         automatic: b => window.enabled=b
@@ -63,12 +63,16 @@ with sync_playwright() as p:
     page.get_by_label("Download Account Security").click()
     assert page.evaluate("window.selected") == "vault"
     page.locator("nav button").last.click()
+    assert "v1.0.1 → v1.0.2" in page.locator("#updates").inner_text()
+    assert "Connect GitHub" not in page.locator("body").inner_text()
     page.get_by_text("Check now").click()
     assert page.evaluate("window.checked")
     for name, key in (("WIMPD","bills"),("Hunters All in One App","hunters")):
         page.get_by_role("button", name="Update " + name, exact=True).click()
         assert page.evaluate("window.selected") == key
     page.get_by_label("Settings").click()
+    assert "token" not in page.locator("dialog").inner_text().lower()
+    assert page.get_by_role("checkbox").is_checked()
     page.get_by_role("checkbox").uncheck()
     assert page.evaluate("window.enabled") is False
     assert not errors, errors

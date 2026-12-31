@@ -16,7 +16,8 @@ mkdir -p "$work"/{gen,classes,dex,assets/downloads}
 bundle() {
     local file="build/cache/$1.apk"
     if [[ ! -f "$file" ]]; then
-        gh api -H 'Accept: application/vnd.github.raw+json' "repos/InstantAxtion/$2/git/blobs/$3" > "$work/$1.apk"
+        curl -q -fsSL --proto '=https' -H 'Accept: application/vnd.github.raw+json' \
+            "https://api.github.com/repos/InstantAxtion/$2/git/blobs/$3" -o "$work/$1.apk"
         echo "$4  $work/$1.apk" | sha256sum --check
         mv "$work/$1.apk" "$file"
     fi

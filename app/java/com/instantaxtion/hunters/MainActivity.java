@@ -1,23 +1,18 @@
 package com.instantaxtion.hunters;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.text.InputType;
-import android.view.View;
 import android.view.WindowInsets;
-import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import java.io.IOException;
 import org.json.JSONObject;
@@ -55,6 +50,7 @@ public final class MainActivity extends Activity {
         }
         setContentView(frame);
         web.loadUrl("https://hunters.invalid/index.html");
+        if (library.askForNotifications()) notifications();
     }
 
     private final class LocalAssets extends WebViewClient {
@@ -91,31 +87,6 @@ public final class MainActivity extends Activity {
             library.io.execute(() -> library.automatic(enabled));
             if (enabled) runOnUiThread(MainActivity.this::notifications);
         }
-        @JavascriptInterface public void connect() { runOnUiThread(MainActivity.this::credentials); }
-        @JavascriptInterface public void disconnect() { library.io.execute(() -> library.disconnect(MainActivity.this)); }
-    }
-
-    private void credentials() {
-        EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        input.setHint("Fine-grained token");
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Connect GitHub")
-                .setMessage("Use a fine-grained token with read-only Contents access to Drift, WIMPD, "
-                        + "Account-information-saver and Hunters-Apps. It stays encrypted on this device.")
-                .setView(input).setNegativeButton("Cancel", null)
-                .setNeutralButton("Create token", (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/settings/personal-access-tokens/new"))))
-                .setPositiveButton("Connect", (d, w) -> {
-                    String token = input.getText().toString().trim();
-                    input.setText("");
-                    if (!token.startsWith("github_pat_")) { message("Enter a fine-grained GitHub token."); return; }
-                    notifications();
-                    js("showPage('updates')");
-                    library.io.execute(() -> library.connect(token, this));
-                }).create();
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        dialog.show();
     }
 
     private void notifications() {

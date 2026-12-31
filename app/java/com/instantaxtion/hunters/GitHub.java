@@ -16,9 +16,6 @@ import org.json.JSONObject;
 class GitHub {
     private static final String API = "https://api.github.com/repos/InstantAxtion/";
     private static final String RAW = "application/vnd.github.raw+json";
-    private final String token;
-
-    GitHub(String token) { this.token = token; }
 
     static class Problem extends IOException {
         Problem(String message) { super(message); }
@@ -36,7 +33,6 @@ class GitHub {
 
     Remote latest(App a) throws Exception {
         String repo = API + a.repo;
-        // A private-repository 404 is an access error, unlike an empty release list.
         JSONArray releases = new JSONArray(json(repo + "/releases?per_page=20"));
         return resolve(a, releases);
     }
@@ -132,14 +128,13 @@ class GitHub {
                 c.setReadTimeout(30000);
                 c.setRequestProperty("Accept", accept);
                 c.setRequestProperty("User-Agent", "Hunters-Android");
-                if (redirect == 0) c.setRequestProperty("Authorization", "Bearer " + token);
                 int status = c.getResponseCode();
                 if (status >= 301 && status <= 308 && c.getHeaderField("Location") != null) {
                     target = new URL(target, c.getHeaderField("Location"));
                     continue;
                 }
-                if (status == 401) throw new Problem("Check your GitHub token.");
-                if (status == 403 || status == 404) throw new Problem("Check repository access and published file.");
+                if (status == 403 || status == 429) throw new Problem("GitHub is limiting requests. Try again later.");
+                if (status == 401 || status == 404) throw new Problem("Public download unavailable. Try again later.");
                 if (status != 200) throw new Problem("GitHub returned " + status + ".");
                 try (InputStream in = c.getInputStream()) { copy(in, out, limit); }
                 return;

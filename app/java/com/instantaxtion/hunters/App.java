@@ -25,6 +25,10 @@ enum App {
         this.certificate = certificate;
     }
 
+    static boolean isUpdate(long installedCode, long availableCode) {
+        return installedCode >= 0 && availableCode > installedCode;
+    }
+
     static App find(String id) {
         for (App a : values()) if (a.id.equals(id)) return a;
         throw new IllegalArgumentException();

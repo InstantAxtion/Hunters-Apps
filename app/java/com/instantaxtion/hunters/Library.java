@@ -40,6 +40,7 @@ final class Library {
         pm = context.getPackageManager();
         prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE);
         io.execute(() -> {
+            removeLegacyCredentials();
             for (App a : App.values()) {
                 if (a.bundledBlob == null) continue;
                 File tmp = temp(a);
@@ -55,14 +56,29 @@ final class Library {
                 } catch (Exception e) { issues.put(a, "Could not verify bundled APK."); }
                 finally { tmp.delete(); }
             }
-            publish();
+            automatic(auto());
         });
     }
 
     private File temp(App a) { return new File(context.getFilesDir(), a.id + "-new.apk"); }
     private File cached(App a) { return new File(context.getFilesDir(), a.id + ".apk"); }
     private boolean auto() { return prefs.getBoolean("auto", true); }
-    private boolean connected() { return prefs.contains("token"); }
+    boolean askForNotifications() {
+        if (Build.VERSION.SDK_INT < 33 || !auto() || prefs.getBoolean("askedNotifications", false)) return false;
+        prefs.edit().putBoolean("askedNotifications", true).apply();
+        return true;
+    }
+
+    private void removeLegacyCredentials() {
+        if (!prefs.contains("token") && !prefs.contains("iv")) return;
+        // Remove the encrypted value before touching Keystore, even if the old key is unavailable.
+        prefs.edit().remove("token").remove("iv").commit();
+        try {
+            java.security.KeyStore keys = java.security.KeyStore.getInstance("AndroidKeyStore");
+            keys.load(null);
+            keys.deleteEntry("hunters-github");
+        } catch (Exception ignored) { /* No stored value remains to decrypt. */ }
+    }
 
     @SuppressWarnings("deprecation")
     private PackageInfo installed(App a) {
@@ -116,7 +132,7 @@ final class Library {
                     PackageInfo next = available(a);
                     if (next != null && code(next) > code(current)) {
                         item.put("version", next.versionName).put("size", cached(a).length());
-                        item.put("update", current != null);
+                        item.put("update", App.isUpdate(code(current), code(next)));
                     } else if (current != null) {
                         item.put("version", current.versionName).put("size", new File(current.applicationInfo.sourceDir).length());
                     } else {
@@ -129,7 +145,7 @@ final class Library {
                 if (issues.containsKey(a)) item.put("issue", issues.get(a));
                 apps.put(a.id, item);
             }
-            snapshot = new JSONObject().put("apps", apps).put("auto", auto()).put("connected", connected())
+            snapshot = new JSONObject().put("apps", apps).put("auto", auto())
                     .put("checking", checking).put("checked", prefs.getLong("checked",0)).toString();
             Runnable r = listener;
             if (r != null) r.run();
@@ -158,8 +174,9 @@ final class Library {
     void automatic(boolean enabled) {
         prefs.edit().putBoolean("auto", enabled).apply();
         JobScheduler scheduler = context.getSystemService(JobScheduler.class);
-        if (!enabled || !connected()) scheduler.cancel(JOB);
-        else {
+        // Replacing an existing job on each launch would postpone its next check.
+        if (!enabled) scheduler.cancel(JOB);
+        else if (scheduler.getPendingJob(JOB) == null) {
             JobInfo job = new JobInfo.Builder(JOB, new ComponentName(context, UpdateJob.class))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
                     .setPeriodic(6 * 60 * 60 * 1000L).setPersisted(true).build();
@@ -169,27 +186,12 @@ final class Library {
         publish();
     }
 
-    void connect(String token, MainActivity activity) {
-        try {
-            Credentials.save(prefs, token);
-            automatic(auto());
-            sync(null);
-        } catch (Exception e) { activity.message("Couldn’t save the token in Android Keystore."); }
-    }
-
-    void disconnect(MainActivity activity) {
-        try { Credentials.clear(prefs); }
-        catch (Exception e) { activity.message("Couldn’t remove Keystore entry."); }
-        issues.clear();
-        automatic(auto());
-    }
-
     void sync(UpdateJob job) {
-        if (!connected() || (job != null && !auto())) return;
+        if (job != null && (!auto() || job.stopped)) return;
         checking = true;
         publish();
         try {
-            GitHub github = new GitHub(Credentials.load(prefs));
+            GitHub github = new GitHub();
             for (App a : App.values()) {
                 if (job != null && job.stopped) return;
                 issues.remove(a);
@@ -203,7 +205,7 @@ final class Library {
                     }
                     if (job == null || job.stopped) continue;
                     PackageInfo current = installed(a);
-                    if (current == null || code(available(a)) <= code(current)) continue;
+                    if (!App.isUpdate(code(current), code(available(a)))) continue;
                     if (pm.canRequestPackageInstalls() && Build.VERSION.SDK_INT >= 31)
                         InstallResult.install(context, a, cached(a), true);
                     else InstallResult.notify(context, a, null, "Update available");
@@ -212,8 +214,6 @@ final class Library {
                 finally { tmp.delete(); }
             }
             prefs.edit().putLong("checked", System.currentTimeMillis()).apply();
-        } catch (Exception e) {
-            for (App a : App.values()) issues.put(a, "Reconnect GitHub in Settings.");
         } finally {
             checking = false;
             publish();

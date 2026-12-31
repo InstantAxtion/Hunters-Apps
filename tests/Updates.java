@@ -6,20 +6,6 @@ import java.util.*;
 import org.json.*;
 
 public class Updates {
-    // Exercise the Android resolver using the local GitHub CLI authentication, never embedded credentials.
-    static class Live extends GitHub {
-        Live() { super(""); }
-        @Override void get(String url, String accept, OutputStream out, int limit) throws IOException {
-            if (!url.startsWith("https://api.github.com/repos/InstantAxtion/")) throw new AssertionError(url);
-            Process cli = new ProcessBuilder("gh", "api", "-H", "Accept: " + accept,
-                    url.substring("https://api.github.com/".length())).redirectError(ProcessBuilder.Redirect.INHERIT).start();
-            try (InputStream in = cli.getInputStream()) {
-                copy(in, out, limit);
-                if (cli.waitFor() != 0) throw new IOException("gh failed " + url);
-            } catch (InterruptedException e) { throw new IOException(e); }
-        }
-    }
-
     static JSONObject release(String filename, int id) {
         JSONObject file = new JSONObject().put("id", id).put("state", "uploaded").put("name", filename)
                 .put("digest","sha256:" + "a".repeat(64));
@@ -28,7 +14,7 @@ public class Updates {
     }
 
     public static void main(String[] args) throws Exception {
-        GitHub fixture = new GitHub("") {
+        GitHub fixture = new GitHub() {
             @Override void get(String url, String accept, OutputStream out, int limit) {
                 throw new AssertionError("Unexpected request: " + url);
             }
@@ -61,8 +47,21 @@ public class Updates {
         assert GitHub.linkedPath(App.PLAYER, base + "DriftPlayer.apk", "v2").equals("DriftPlayer.apk?ref=" + sha);
         assert GitHub.linkedPath(App.BILLS, "https://github.com/InstantAxtion/WIMPD/raw/refs/tags/v1.1.0/downloads/WIMPD.apk", "v1.1.0")
                 .equals("downloads/WIMPD.apk?ref=v1.1.0");
+        String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.2/downloads/Hunters.apk";
+        assert GitHub.linkedPath(App.HUNTERS, managerLink, "v1.0.2").equals("downloads/Hunters.apk?ref=v1.0.2");
+        assert App.isUpdate(2, 3);
+        assert !App.isUpdate(3, 3);
+        assert !App.isUpdate(3, 2);
+        assert !App.isUpdate(-1, 3);
         if (args.length == 0) return;
-        GitHub live = new Live();
+        // Desktop Java does not pick up the cloud HTTPS proxy automatically.
+        String proxy = System.getenv("HTTPS_PROXY");
+        if (proxy != null && !proxy.isBlank()) {
+            java.net.URI uri = java.net.URI.create(proxy);
+            System.setProperty("https.proxyHost", uri.getHost());
+            System.setProperty("https.proxyPort", Integer.toString(uri.getPort() > 0 ? uri.getPort() : 80));
+        }
+        GitHub live = new GitHub();
         for (App a : App.values()) {
             if (a == App.HUNTERS && args[0].equals("before-release")) continue;
             GitHub.Remote remote = live.latest(a);
