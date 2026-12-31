@@ -226,6 +226,64 @@ with sync_playwright() as p:
     page.evaluate("delete model.apps.player.issue; refresh()")
     assert title.inner_text() == "Up to date"
     assert page.evaluate("checks") == 2
+    # Real browser touch input, including a drag that starts on the install button.
+    touch = browser.new_page(viewport={"width": 390, "height": 600}, has_touch=True, is_mobile=True)
+    touch.on("pageerror", lambda err: errors.append(err))
+    touch.add_init_script("""window.tapped = [];
+        window.model = {apps:{player:{installed:'2.17'},timer:{installed:'2.17'}}};
+        window.Hunters = {state:()=>JSON.stringify(model), select:id=>tapped.push(id)}""")
+    touch.goto(url)
+    touch.evaluate("document.fonts.ready")
+    session = touch.context.new_cdp_session(touch)
+
+    def swipe(x, y, dx, dy=0, cancel=False):
+        for n in range(9):
+            if n:
+                touch.wait_for_timeout(22)
+            session.send("Input.dispatchTouchEvent", {
+                "type": "touchStart" if n == 0 else "touchMove",
+                "touchPoints": [{"x": x + n * dx / 8, "y": y + n * dy / 8, "id": 1}]
+            })
+        session.send("Input.dispatchTouchEvent", {
+            "type": "touchCancel" if cancel else "touchEnd", "touchPoints": []
+        })
+        touch.wait_for_timeout(260)
+
+    heading = touch.locator("#featured h1")
+    swipe(300, 250, -180, 13)
+    assert heading.inner_text() == "Drift Player Timer"
+    swipe(100, 250, 180)
+    assert heading.inner_text() == "Drift Player"
+    swipe(260, 245, -24)
+    swipe(260, 245, -126, cancel=True)
+    assert heading.inner_text() == "Drift Player"
+    swipe(85, 250, 215)
+    assert heading.inner_text() == "WIMPD"
+    assert touch.evaluate("scrollY") == 0
+    button = touch.locator("#featured button").bounding_box()
+    swipe(button["x"] + 38, button["y"] + 20, 190)
+    assert heading.inner_text() == "Drift Player Timer"
+    assert touch.evaluate("tapped") == []
+    touch.locator("#featured button").tap()
+    touch.wait_for_timeout(350)
+    assert touch.evaluate("tapped") == ["timer"]
+    touch.emulate_media(reduced_motion="reduce")
+    swipe(300, 250, -212)
+    assert heading.inner_text() == "WIMPD"
+    swipe(200, 350, 8, -150)
+    assert heading.inner_text() == "WIMPD" and touch.evaluate("scrollY") > 0
+    touch.evaluate("window.scrollTo(0,0); delete model.apps.timer; refresh()")
+    swipe(300, 250, -195)
+    assert heading.inner_text() == "WIMPD"
+    swipe(300, 250, -195)
+    assert heading.inner_text() == "Drift Player"
+    touch.evaluate("delete model.apps.player;refresh()")
+    assert touch.locator("#featured button").inner_text() == "Download"
+    button = touch.locator("#featured button").bounding_box()
+    swipe(button["x"] + 30, button["y"] + 18, 160)
+    assert heading.inner_text() == "WIMPD" and touch.evaluate("tapped") == ["timer"]
+    touch.close()
+    print("Touch navigation, wraparound, cancelled swipes, button taps and vertical scrolling passed.")
     assert not errors, errors
     print("Layout, browsing, downloads, stable manual checks and update controls passed.")
     browser.close()

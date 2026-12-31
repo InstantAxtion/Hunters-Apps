@@ -27,13 +27,15 @@ const catalog = {
     name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.2.1', summary: 'Browse, install and update your apps in one place.' }
+  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.2.2', summary: 'Browse, install and update your apps in one place.' }
 };
 const phone = window.Hunters;
 const dialog = $('dialog');
 const search = $('input[type=search]');
 let state = phone ? JSON.parse(phone.state()) : {apps: {}};
-let slide = 0, messageTimer;
+const hero = $('#hero'), feature = $('#hero .feature');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let slide = 0, messageTimer, drag, slideMotion;
 
 function escapeText(t) {
   const span = document.createElement('span');
@@ -99,7 +101,7 @@ function availability(a) {
 }
 function drawHero() {
   const id = ordered(featuredIds())[slide], a = app(id);
-  $('#hero').dataset.theme = theme(id);
+  hero.dataset.theme = theme(id);
   $('#featured-platforms').innerHTML = availability(a);
   $('#featured').innerHTML = `<h1>${a.name}</h1><p>${a.feature}</p><div class="row">${action(id,true)}${meta(a)}</div>`;
 }
@@ -138,7 +140,8 @@ function drawUpdates() {
   const one = count === 1;
   const banner = $('#updates');
   banner.classList.toggle('available', count > 0);
-  $('#hero').hidden = count > 0;
+  hero.hidden = count > 0;
+  if (hero.hidden) resetDrag();
   let title = 'App updates', detail = checkedTime();
   if (!phone) {
     title = 'Get Hunters';
@@ -214,6 +217,7 @@ function refresh() {
   // A check usually changes only the timestamp. Keep the same artwork, list,
   // input focus and scroll position unless the catalog itself changed.
   if (catalogKey() !== before) {
+    resetDrag();
     if (ordered(featuredIds()).join() !== order) slide = 0;
     drawCards();
     drawHero();
@@ -225,13 +229,68 @@ $('#brand-mark').innerHTML = artwork('hunters', 'brand');
 document.querySelectorAll('[data-icon]').forEach(i => i.innerHTML = icon(i.dataset.icon));
 search.oninput = drawCards;
 $('#sort').onchange = drawCards;
+function resetDrag() {
+  drag = null;
+  feature.style.removeProperty('transform');
+}
+function moveSlide(direction) {
+  const count = featuredIds().length;
+  slide = (slide + direction + count) % count;
+  drawHero();
+  if (!reducedMotion.matches) {
+    slideMotion?.cancel();
+    slideMotion = feature.animate([
+      { transform: 'translateX(' + direction * 12 + '%)', opacity: .6 },
+      { transform: 'translateX(0)', opacity: 1 }
+    ], {duration: 210, easing: 'ease-out'});
+  }
+}
 $('.pager').onclick = e => {
   const button = e.target.closest('button');
-  if (!button) return;
-  const count = featuredIds().length;
-  slide = (slide + (button === $('.pager button') ? -1 : 1) + count) % count;
-  drawHero();
+  if (button) moveSlide(button === $('.pager button') ? -1 : 1);
 };
+
+// Leave vertical scrolling and pinch zoom to Android. Capture only a horizontal drag,
+// so a tap still reaches the app button and a swipe over it cannot trigger an install.
+hero.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  resetDrag();
+  if (!e.isPrimary) return;
+  slideMotion?.cancel();
+  drag = {id: e.pointerId, x: e.clientX, y: e.clientY, horizontal: false};
+});
+hero.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.horizontal) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return;
+    if (Math.abs(dx) < Math.abs(dy) * 1.25) return resetDrag();
+    drag.horizontal = true;
+    hero.setPointerCapture(e.pointerId);
+  }
+  if (!reducedMotion.matches) {
+    feature.style.transform = 'translateX(' + Math.max(-64, Math.min(64, dx * .45)) + 'px)';
+  }
+});
+// Once we own the swipe, prevent a browser fling from swallowing the next tap.
+hero.addEventListener('touchmove', e => {
+  if (drag?.horizontal && e.cancelable) e.preventDefault();
+}, {passive: false});
+hero.addEventListener('pointerup', e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  const change = drag.horizontal && Math.abs(dx) >= Math.min(52, hero.clientWidth * .12)
+    && Math.abs(dx) > Math.abs(dy) * 1.25;
+  const offset = feature.style.transform;
+  resetDrag();
+  if (change) moveSlide(dx < 0 ? 1 : -1);
+  else if (offset) slideMotion = feature.animate([{transform: offset}, {transform: 'none'}], 140);
+});
+hero.addEventListener('pointercancel', resetDrag);
+hero.addEventListener('lostpointercapture', e => {
+  // The original button loses its implicit capture when the banner takes over.
+  if (e.target === hero && e.pointerId === drag?.id) resetDrag();
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;

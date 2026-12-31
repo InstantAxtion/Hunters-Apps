@@ -57,6 +57,7 @@ public class Updates {
         fallbackTests();
         timerAndSelfTests();
         republishedTagTest(managerLink);
+        pinnedReleaseTest(managerLink);
         assert App.isUpdate(10, 11);
         assert !App.isUpdate(3, 3);
         assert !App.isUpdate(3, 2);
@@ -83,6 +84,9 @@ public class Updates {
             System.out.println(a.label + ": downloaded " + key + " (" + apk.length() + " bytes)");
             if (a == App.HUNTERS && args[0].equals("verify-release")) {
                 assert Files.mismatch(apk.toPath(), Path.of("downloads/Hunters-Everything-App.apk")) == -1;
+                assert key.matches("https://raw[.]githubusercontent[.]com/InstantAxtion/Hunters-Apps/"
+                        + "[0-9a-f]{40}/downloads/Hunters-Everything-App[.]apk") || key.matches("[0-9a-f]{64}")
+                        : "Could not confirm a commit-pinned link or release asset. Check the release and API availability.";
                 File direct = new File("build/tests/from-manifest.apk");
                 String digest = live.fetchHunters(0, "", direct);
                 assert digest.matches("[0-9a-f]{64}") && Files.mismatch(direct.toPath(), apk.toPath()) == -1;
@@ -135,6 +139,34 @@ public class Updates {
         assert Files.readString(tmp.toPath()).equals("second");
         Files.deleteIfExists(tmp.toPath());
         System.out.println("Revalidation of updated APK at the same release URL passed.");
+    }
+
+    static void pinnedReleaseTest(String previousLink) throws Exception {
+        // Reproduce a phone that already checked the previous tagged build.
+        String commit = "1".repeat(40);
+        String link = previousLink.replace("refs/tags/v1.1.0", commit);
+        String previous = "etag:" + GitHub.linkedUrl(App.HUNTERS, previousLink, "v1.1.0") + "|previous";
+        String expected = "https://raw.githubusercontent.com/InstantAxtion/Hunters-Apps/"
+                + commit + "/" + App.HUNTERS.path;
+        GitHub client = new GitHub() {
+            @Override String get(String url, String accept, OutputStream out, int limit, String validator) throws IOException {
+                if (url.contains("/releases?")) {
+                    JSONObject update = release("other", 1).put("tag_name", "v1.2.2")
+                            .put("body", "[Download](" + link + ")");
+                    out.write(new JSONArray().put(update).toString().getBytes("UTF-8"));
+                } else {
+                    assert url.equals(expected) && validator == null;
+                    out.write(17);
+                }
+                return "";
+            }
+        };
+        File tmp = new File("build/tests/pinned.apk");
+        assert expected.equals(client.fetch(App.HUNTERS, previous, tmp));
+        assert tmp.length() == 1;
+        Files.delete(tmp.toPath());
+        assert client.fetch(App.HUNTERS, expected, tmp) == null && !tmp.exists();
+        System.out.println("A new release commit supersedes the previous download cache key.");
     }
 
     static void timerAndSelfTests() throws Exception {

@@ -19,7 +19,7 @@ New installs always get the timer-free **Drift Player**. Hunters only checks for
 
 Account Security is hidden until a manual check downloads and verifies a signed `Hunters-Account-Security-System-Android.apk` from a stable release. The catalog uses an explicit list of packages. Games and unrelated repositories are excluded. Adding another app requires a catalog change.
 
-The featured app and catalog cards show each app’s supported platforms. Search by platform name to filter the catalog. Hunters installs Android APKs only. Platform labels are maintained in `app/assets/app.js` as other editions become available.
+Swipe left or right on the featured banner to switch apps, or tap its arrows. The banner and catalog cards show each app’s supported platforms. Search by platform name to filter the catalog. Hunters installs Android APKs only. Platform labels are maintained in `app/assets/app.js` as other editions become available.
 
 ## Manual updates
 
@@ -64,7 +64,14 @@ python3 tests/ui.py           # Python Playwright and /usr/bin/chromium
 python3 serve.py              # local browser catalog on port 8080 using downloads/Hunters-Everything-App.apk
 ```
 
-For a Hunters Everything App release, increment versionCode and versionName in app/AndroidManifest.xml and the web fallback version in app/assets/app.js. Build with the original key, check the signer below, then copy build/Hunters-Everything-App.apk to downloads/Hunters-Everything-App.apk and the legacy downloads/Hunters-All-in-One-App.apk path. Copy the generated build/latest.json to downloads/latest.json and use its tag for the release. Commit the reviewed source, APK and JSON to main and either attach the APK or link to the tagged file from the stable release notes using the exact URL format https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.2.1/downloads/Hunters-Everything-App.apk with the new tag. Run `tests/updates.sh verify-release` to compare the live self-update with the checked-in file. The browser preview tests the catalog and bundled downloads. Confirm installation on Android.
+## Release Hunters Everything App
+
+1. Increase `versionCode` and `versionName` in `app/AndroidManifest.xml` and the fallback version in `app/assets/app.js`. Build with the original key and run the tests above.
+2. Copy `build/Hunters-Everything-App.apk` to both `downloads/Hunters-Everything-App.apk` and the legacy `downloads/Hunters-All-in-One-App.apk` path. Copy `build/latest.json` to `downloads/latest.json`. Commit the reviewed files and push to main.
+3. Write the release highlights without a download link in `build/notes.md`. Run `python3 tools/publish.py build/notes.md` with the GitHub CLI authenticated to preview the release and verify the public APK. Add `--publish` to publish and test the live update paths.
+4. Use **Check now** on the previous Android version to confirm the upgrade. To retry the public checks independently, run `tests/updates.sh verify-release`.
+
+The release tool puts a link to the exact Git commit first. Older Hunters versions use this URL as the download cache key. Each build gets a different URL. Keep the release tag pointing to that same commit so newer clients can verify the tagged APK against `latest.json`. GitHub may briefly cache a previous release list or branch file.
 
 Hunters Everything App signing certificate SHA-256
 
