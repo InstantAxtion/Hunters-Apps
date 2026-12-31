@@ -72,23 +72,5 @@ abstract class QuickAccessWidget(private val app: BuiltIn) : AppWidgetProvider()
                 "requested"
             } catch (_: RuntimeException) { "unsupported" }
         }
-
-        @JvmStatic fun request(context: Context, key: String): String {
-            val app = BuiltIn.entries.find { it.key == key } ?: return "invalid"
-            return try {
-                val manager = AppWidgetManager.getInstance(context)
-                val name = ComponentName(context, app.provider)
-                when {
-                    manager.getAppWidgetIds(name).isNotEmpty() -> "exists"
-                    !manager.isRequestPinAppWidgetSupported -> "manual"
-                    else -> {
-                        val extras = Bundle().apply {
-                            putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, app.views(context))
-                        }
-                        if (manager.requestPinAppWidget(name, extras, null)) "requested" else "manual"
-                    }
-                }
-            } catch (_: RuntimeException) { "manual" }
-        }
     }
 }

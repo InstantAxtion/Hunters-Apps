@@ -70,7 +70,6 @@ function icon(name) {
     globe:'<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/>',
     layers:'<path d="m12 2 10 5-10 5L2 7l10-5Zm-10 10 10 5 10-5M2 17l10 5 10-5"/>',
     pinApp:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 12h8m-4-4v8"/>',
-    addWidget:'<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/><path d="M14 6.5h7M17.5 3v7"/>',
     apps:'<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
     refresh:'<path d="M21 10a9 9 0 0 0-15-4l-3 4m0-6v6h6m-6 4a9 9 0 0 0 15 4l3-4m0 6v-6h-6"/>',
     search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',

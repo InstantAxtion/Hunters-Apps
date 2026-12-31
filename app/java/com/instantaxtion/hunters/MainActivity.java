@@ -93,15 +93,7 @@ public final class MainActivity extends Activity {
                 if (isFinishing() || isDestroyed()) return;
                 String result = QuickAccessWidget.requestIcon(MainActivity.this, key);
                 if ("pinned".equals(result)) message("This app icon is already on your home screen.");
-                if ("unsupported".equals(result)) message("Couldn’t pin the icon. Try Add widget for a 1 × 1 widget.");
-            });
-        }
-        @JavascriptInterface public void addWidget(String key) {
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                String result = QuickAccessWidget.request(MainActivity.this, key);
-                if ("manual".equals(result) || "exists".equals(result))
-                    js("widgetHelp(" + JSONObject.quote(key) + "," + JSONObject.quote(result) + ")");
+                if ("unsupported".equals(result)) message("Your launcher couldn’t add the app icon.");
             });
         }
         @JavascriptInterface public void notes() {

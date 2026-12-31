@@ -12,9 +12,9 @@ Install the APK on Android 8 or later with an up-to-date Android System WebView.
 
 Tap **Built-in apps** in the bottom bar to open Notes or App Organizer. Both are part of Hunters, work offline and update with Hunters. Tap **Apps** to return to your downloads and check for updates.
 
-For a normal-sized shortcut, tap **Add app icon** under Notes or App Organizer and confirm placement. Your launcher controls the icon size, label and any shortcut badge. **Add widget** requests a 1 × 1 widget with its artwork capped at Android’s app icon size. If direct placement is unavailable, long-press the home screen and choose **Widgets → Hunters Everything App**. Both options open the built-in app directly and keep note text off the home screen.
+Tap **Add app icon** under Notes or App Organizer and confirm placement. Your launcher controls the icon size, label and any shortcut badge. The shortcut opens the built-in app directly and keeps note text off the home screen.
 
-**Already have a large widget?** Your launcher can keep the old footprint after updating. Long-press the widget and drag the edges inward, or remove just the widget and use **Add app icon**. Removing the widget keeps your notes and saved layouts.
+Existing quick-access widgets remain functional. To replace one, long-press the widget and choose **Remove**, then tap **Add app icon** in Hunters. Removing the widget keeps your notes and saved layouts.
 
 ### Notes
 

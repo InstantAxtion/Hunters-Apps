@@ -45,18 +45,14 @@ class QuickAccessTest {
         }
     }
 
-    @Test fun pinRequestsRespectServiceSupportAndPreventDuplicates() {
+    @Test fun unsupportedIconRequestsNeverFallBackToWidgets() {
         val c = RuntimeEnvironment.getApplication()
-        val manager = AppWidgetManager.getInstance(c)
-        val host = shadowOf(manager)
-        host.setRequestPinAppWidgetSupported(false)
-        assertEquals("manual", QuickAccessWidget.request(c, "notes"))
-        host.setRequestPinAppWidgetSupported(true)
-        assertEquals("invalid", QuickAccessWidget.request(c, "unrelated"))
+        val widgets = AppWidgetManager.getInstance(c)
+        shadowOf(widgets).setRequestPinAppWidgetSupported(true)
+        shadowOf(c.getSystemService(ShortcutManager::class.java)).setIsRequestPinShortcutSupported(false)
         for (app in BuiltIn.entries) {
-            assertEquals("requested", QuickAccessWidget.request(c, app.key))
-            assertEquals("exists", QuickAccessWidget.request(c, app.key))
-            assertEquals(1, manager.getAppWidgetIds(ComponentName(c, app.provider)).size)
+            assertEquals("unsupported", QuickAccessWidget.requestIcon(c, app.key))
+            assertTrue(widgets.getAppWidgetIds(ComponentName(c, app.provider)).isEmpty())
         }
     }
 

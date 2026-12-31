@@ -27,7 +27,7 @@ const catalog = {
     name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.6.1', summary: 'Browse, install and update your apps in one place.' }
+  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.6.2', summary: 'Browse, install and update your apps in one place.' }
 };
 const phone = window.Hunters;
 const dialog = $('dialog');
@@ -236,14 +236,6 @@ function showPage(internal) {
   window.scrollTo(0, scrollPositions[Number(internal)]);
   phone.pageChanged?.(internal);
 }
-function widgetHelp(key, result) {
-  const label = key === 'notes' ? 'Notes' : 'App Organizer';
-  if (result === 'exists') {
-    showDialog('Widget already added', '<p>Android already lists the ' + label + ' widget on your home screen. Long-press it and drag the edges inward to fit one space. If it stays large, remove just the widget and tap Add app icon for your launcher’s usual size.</p>');
-  } else {
-    showDialog('Add ' + label, '<p>Long-press an empty area on your home screen. Open Widgets, find Hunters Everything App and drag ' + label + ' to an empty space.</p>');
-  }
-}
 if (phone) {
   document.body.classList.add('with-pages');
   $('footer').hidden = false;
@@ -254,13 +246,11 @@ if (phone) {
   $('#get-hunters').hidden = false;
 }
 if (phone?.organizer && phone?.notes) {
-  for (const b of document.querySelectorAll('[data-widget]')) {
-    const key = b.dataset.widget;
+  for (const pin of document.querySelectorAll('[data-pin]')) {
+    const key = pin.dataset.pin;
     $('#' + key + '-art').innerHTML = artwork(key, 'builtin-' + key);
-    const pin = $('[data-pin="' + key + '"]');
     pin.hidden = !phone.addIcon;
     pin.onclick = () => phone.addIcon(key);
-    b.onclick = () => phone.addWidget ? phone.addWidget(key) : widgetHelp(key, 'manual');
   }
   pages.hidden = false;
   $('#apps-page').onclick = () => showPage(false);

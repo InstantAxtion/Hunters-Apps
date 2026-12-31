@@ -84,7 +84,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda err: errors.append(err))
     page.add_init_script("""window.checks = 0;
     window.model = {apps: {
-        hunters:{installed:'1.6.1'}, player:{installed:'2.16',version:'2.16'},
+        hunters:{installed:'1.6.2'}, player:{installed:'2.16',version:'2.16'},
         vault:{installed:'1.0.0',downloadable:false}
     }};
     window.Hunters = {
@@ -93,7 +93,6 @@ with sync_playwright() as p:
         organizer: () => window.openedOrganizer=true,
         notes: () => window.openedNotes=true,
         addIcon: key => window.iconPin=key,
-        addWidget: key => {window.pin=key;widgetHelp(key,key==='notes'?'manual':'exists')},
         pageChanged: internal => window.onBuiltins=internal,
         builtInPage: () => !!window.onBuiltins,
         update: id => window.updated=id,
@@ -122,14 +121,10 @@ with sync_playwright() as p:
     assert builtins.locator(".art .symbol").count() == 2
     for name, key in (("Notes", "notes"), ("App Organizer", "organizer")):
         builtins.get_by_label("Add " + name + " app icon").click()
-        assert page.evaluate("iconPin") == key and page.evaluate("typeof window.pin") == "undefined"
-    builtins.get_by_label("Add Notes widget").click()
-    assert page.evaluate("pin") == "notes" and "drag Notes" in page.locator("dialog").inner_text()
-    page.get_by_label("Close").click()
-    builtins.get_by_label("Add App Organizer widget").click()
-    assert page.evaluate("pin") == "organizer" and "already added" in page.locator("dialog").inner_text()
-    assert "drag the edges inward" in page.locator("dialog").inner_text()
-    page.get_by_label("Close").click()
+        assert page.evaluate("iconPin") == key
+    assert "widget" not in builtins.inner_text().lower()
+    assert builtins.locator("[data-widget]").count() == 0
+    assert builtins.locator(".home-actions button").all_inner_texts() == ["Add app icon", "Add app icon"]
     page.evaluate("refresh()")
     assert builtins.is_visible() and external.is_hidden()
     for width in (320, 360, 390, 740, 960):
@@ -158,7 +153,7 @@ with sync_playwright() as p:
     assert nav.get_by_role("button").count() == 2
     assert check.inner_text() == "Check updates" and page.locator("#check-bar #check").is_visible()
     assert page.locator("header #check, #settings, #direct").count() == 0
-    assert page.locator("#installed-version").inner_text() == "v1.6.1"
+    assert page.locator("#installed-version").inner_text() == "v1.6.2"
     assert page.locator("#updates").is_hidden()
     assert title.inner_text() == "App updates"
     assert page.evaluate("checks") == 0
