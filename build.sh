@@ -25,7 +25,7 @@ bundle() {
     "$tools/apksigner" verify "$file"
     cp "$file" "$work/assets/downloads/$1.apk"
 }
-bundle DriftPlayer Drift 3314f57fedbe676fda7af4d73f1bba43b5b2e77c ee6790afe98ccca621acb54ba74844aa79df7d733f7cef0ebe181632638e9d7e
+bundle DriftPlayer Drift 283a0a967a18c274e8662bae2dc29966f2d4d1c9 943bfe71c997fccb52633734afbc0c27c87fdb6313374f0264a605f2d7b6a3f1
 bundle WIMPD WIMPD 41fee65fbb677e3e78a847327d17e536c1a1b700 994f81f606be93097e7eccab64a1efeb8aa0f92c791013e67900bdae87dd1c06
 cp app/assets/* "$work/assets/"
 

@@ -83,7 +83,7 @@ with sync_playwright() as p:
     page.add_init_script("""window.checks = 0; window.Hunters = {
         state: () => JSON.stringify({apps:{
             player:{installed:'2.10'}, bills:{installed:'1.0.0', update:true},
-            hunters:{installed:'1.1.1',update:true,version:'1.1.2'},
+            hunters:{installed:'1.1.2',update:true,version:'1.1.3'},
             vault: window.checks ? {downloadable:true,version:'1.1.99',size:8650000} : {installed:'1.0.0',downloadable:false}
         }}),
         select: id => window.selected=id, check: () => { window.checks++; refresh(); }
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     assert "Account Security" not in page.locator("#cards").inner_text()
     page.locator("nav button").last.click()
     assert "Account Security" not in page.locator("#updates").inner_text()
-    assert "v1.1.1 → v1.1.2" in page.locator("#updates").inner_text()
+    assert "v1.1.2 → v1.1.3" in page.locator("#updates").inner_text()
     assert "Connect GitHub" not in page.locator("body").inner_text()
     assert page.locator("#updates .platform").all_inner_texts() == ["Android"] * 3
     assert page.evaluate("window.checks") == 0
@@ -157,25 +157,31 @@ with sync_playwright() as p:
         refresh();
     }""")
     timer_status = "Installed · Up to date"
-    assert cards.all_inner_texts() == ["Drift Player", "WIMPD"]
+    assert cards.all_inner_texts() == ["Drift Player Timer", "WIMPD"]
+    assert page.locator("#featured h1").inner_text() == "Drift Player Timer"
+    assert page.get_by_label("Download Drift Player Timer").count() == 0
+    page.get_by_label("Search apps").fill("timer")
+    assert cards.all_inner_texts() == ["Drift Player Timer"]
+    page.get_by_label("Search apps").clear()
     assert page.locator("#featured .meta").inner_text() == timer_status
     assert page.locator("article .meta").first.inner_text() == timer_status
-    assert page.get_by_label("Open Drift Player").count() == 2
+    assert page.get_by_label("Open Drift Player Timer", exact=True).count() == 2
     assert page.locator("#badge").is_hidden()
     for width in (320, 390, 960):
         page.set_viewport_size({"width": width, "height": 840})
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
     page.locator("nav button").last.click()
     page.get_by_role("button", name="Check now").click()
-    assert update_names.all_inner_texts() == [manager, "Drift Player", "WIMPD"]
+    assert update_names.all_inner_texts() == [manager, "Drift Player Timer", "WIMPD"]
     assert page.locator("#updates").get_by_text(timer_status, exact=True).count() == 1
     assert not page.locator("#badge").is_visible()
-    page.get_by_label("Open Drift Player").click()
+    page.get_by_label("Open Drift Player Timer", exact=True).click()
     assert page.evaluate("window.selected") == "player"
     # Installing a managed edition restores updates. Removing both restores Download.
     page.evaluate("window.player = {installed:'2.10', version:'2.11', update:true}; refresh()")
     assert update_names.first.inner_text() == "Drift Player"
-    assert page.get_by_label("Update Drift Player").is_visible()
+    assert page.get_by_label("Update Drift Player", exact=True).is_visible()
+    assert "Drift Player Timer" not in page.locator("#updates").inner_text()
     assert page.locator("#badge").inner_text() == "1"
     page.evaluate("window.player = {}; refresh()")
     assert page.get_by_label("Download Drift Player").is_visible()

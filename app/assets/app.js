@@ -10,7 +10,7 @@ const catalog = {
     name: 'Drift Player', category: 'Media', platforms: ['android'],
     summary: 'An external video player for Stremio.',
     feature: 'Watch movies and shows from Stremio in full screen or picture-in-picture.',
-    file: 'DriftPlayer.apk', version: '2.11', size: 5209359
+    file: 'DriftPlayer.apk', version: '2.15', size: 5303791
   },
   bills: {
     name: 'WIMPD', category: 'Finance', platforms: ['android'],
@@ -22,7 +22,7 @@ const catalog = {
     name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.1.2' }
+  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.1.3' }
 };
 const bundled = ['player','bills'];
 const phone = window.Hunters;
@@ -37,7 +37,14 @@ function escapeText(t) {
   return span.innerHTML;
 }
 function app(id) {
-  return {...catalog[id], ...state.apps[id]};
+  const item = {...catalog[id], ...state.apps[id]};
+  // A recognized timer installation takes the existing slot, never a second download.
+  if (id === 'player' && item.timerOnly) {
+    item.name = 'Drift Player Timer';
+    item.summary = 'An external video player for Stremio with a repeating timer.';
+    item.feature = 'Watch movies and shows from Stremio with optional timer alerts.';
+  }
+  return item;
 }
 function catalogIds() {
   // An installed vault alone does not establish that a safe APK is available.

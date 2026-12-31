@@ -198,7 +198,7 @@ final class Library {
                 PackageInfo current = installed(a);
                 PackageInfo next = isTimer(current) ? null : available(a);
                 if (current != null && code(current) >= code(next)) {
-                    activity.open(a, current.packageName);
+                    activity.open(isTimer(current) ? "Drift Player Timer" : a.label, current.packageName);
                 } else if (next == null) {
                     activity.message("No verified download yet. Check Updates.");
                 } else if (!pm.canRequestPackageInstalls()) {

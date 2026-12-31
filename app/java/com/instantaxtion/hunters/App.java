@@ -3,7 +3,7 @@ package com.instantaxtion.hunters;
 // Only these exact Android packages and files may be installed or updated.
 enum App {
     PLAYER("player", "Drift Player", "app.drift.player.solo", "Drift",
-            "DriftPlayer.apk", "downloads", "3314f57fedbe676fda7af4d73f1bba43b5b2e77c",
+            "DriftPlayer.apk", "downloads", "283a0a967a18c274e8662bae2dc29966f2d4d1c9",
             "2b8cc65b901347c43f8d2c35f84c78ffa3d7ecc44f9812f3999986624605d44e"),
     BILLS("bills", "WIMPD", "com.instantaxtion.wimpd", "WIMPD",
             "downloads/WIMPD.apk", "main", "41fee65fbb677e3e78a847327d17e536c1a1b700",

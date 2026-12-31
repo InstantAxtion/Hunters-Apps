@@ -14,13 +14,13 @@ Install the APK on Android 8 or later with an up-to-date Android System WebView.
 | WIMPD | Track recurring bills and receive reminders before payments are due. | `WIMPD.apk` |
 | Hunters Everything App | Browse the library, install apps and check for updates. | `Hunters-Everything-App.apk` |
 
-If only the official Drift edition with timers is installed, the existing Drift Player entry shows **Installed · Up to date** and opens it. This status is fixed. Hunters skips Drift release checks in this case and never offers the timer edition as a download. If both editions are installed, Open and manual update checks use the timer-free edition.
+If only [**Drift Player Timer**](docs/timer.png) is installed, the same entry uses that name and shows **Installed · Up to date**. Tap **Open** to launch it. Hunters skips release checks for this edition and never offers it as a download. If both editions are installed, Open and manual update checks use the timer-free edition.
 
 Account Security is hidden until a manual check downloads and verifies a signed `Hunters-Account-Security-System-Android.apk` from a stable release. The catalog uses an explicit list of packages. Games and unrelated repositories are excluded. Adding another app requires a catalog change.
 
 The featured app, catalog cards and Updates list show each app’s supported platforms. Search by platform name to filter the catalog. Hunters installs Android APKs only. Platform labels are maintained in `app/assets/app.js` as other editions become available.
 
-Hunters compares the installed Android version code with verified APKs on the device. The bundled releases are Drift Player 2.11 and WIMPD 1.3.0. An older installation can show an update immediately, even offline. Use **Updates → Check now** for newer GitHub releases. A check revalidates tagged downloads and replaces unusable cached APKs after verifying the incoming file.
+Hunters compares the installed Android version code with verified APKs on the device. The bundled releases are Drift Player 2.15 and WIMPD 1.3.0. An older installation can show an update immediately, even offline. Use **Updates → Check now** for newer GitHub releases. A check revalidates tagged downloads and replaces unusable cached APKs after verifying the incoming file.
 
 The Apps and Updates lists show available updates first, then installed apps, then other downloads. Name and size sorting apply within each group.
 
@@ -36,7 +36,7 @@ An update must have the expected package ID, a compatible signing certificate an
 
 ## Publish compatible updates
 
-Use a stable GitHub release with the exact APK name above, a GitHub SHA-256 asset digest, and a higher Android version code. Drafts and prereleases are skipped. Hunters Everything App checks the newest published stable release among the 20 most recent releases for each repository. It also understands Drift’s commit links to `DriftPlayer.apk` and WIMPD’s tagged links to `downloads/WIMPD.apk`. Where there is no matching asset or supported release link, it checks the original download branches (Drift’s `downloads`, WIMPD’s `main` and Hunters Everything App `main`). Only publish stable APKs at those paths.
+Use a stable GitHub release with the exact APK name above, a GitHub SHA-256 asset digest, and a higher Android version code. Drafts and prereleases are skipped. Hunters Everything App checks the newest published stable release among the 20 most recent releases for each repository. It also understands Drift Player’s commit links to `DriftPlayer.apk` and WIMPD’s tagged links to `downloads/WIMPD.apk`. Where there is no matching asset or supported release link, it checks the original download branches (Drift Player’s `downloads`, WIMPD’s `main` and Hunters Everything App `main`). Only publish stable APKs at those paths.
 
 Drift Player and WIMPD have pinned signing certificates. Hunters Everything App checks its own installed signer. For the vault, use a fresh private signing key following that project's instructions. Only a new stable release asset after the key retirement is eligible. Its first install trusts the public GitHub release and its checksum. Check the new signer independently before installing. Subsequent updates must match the installed signer. Keep releases and APK download paths publicly readable. Never commit signing material.
 
