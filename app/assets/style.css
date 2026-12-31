@@ -214,3 +214,7 @@ dialog .primary{margin-top:18px;width:100%}
 .brand span{line-height:1.05;text-align:left}
 .brand small{display:block;margin-top:3px;letter-spacing:0;font-weight:520;font-size:13px;color:var(--accent)}
 @media(max-width:700px){.brand small{font-size:12px}}
+
+#organize{width:auto;min-height:38px;padding:0 13px;border-radius:20px;gap:7px;color:#dfd6ff;background:#31294a;font-size:14px}
+#organize .icon{width:17px;height:17px}
+@media(max-width:360px){#organize{padding:0 9px;font-size:13px}.tools{gap:2px}}

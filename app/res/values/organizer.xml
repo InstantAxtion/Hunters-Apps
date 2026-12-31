@@ -1,0 +1,8 @@
+<resources>
+    <string name="widget_brand">Hunters</string>
+    <string name="widget_previous">Previous page</string>
+    <string name="widget_next">Next page</string>
+    <string name="widget_left">‹</string>
+    <string name="widget_right">›</string>
+    <string name="progress_percent">%1$d%%</string>
+</resources>

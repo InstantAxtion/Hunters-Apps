@@ -6,3 +6,8 @@ __pycache__/
 *.pass
 *.idsig
 .env*
+.gradle/
+.idea/
+.kotlin/
+local.properties
+*.iml

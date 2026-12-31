@@ -8,6 +8,16 @@
 
 Install the APK on Android 8 or later with an up-to-date Android System WebView. Open Hunters Everything App, choose an app and tap **Download**. Android may ask you to allow installations from Hunters Everything App. Return to the app and confirm the installation. Drift Player and WIMPD are bundled for offline installation.
 
+## Organize apps on your phone
+
+Tap **Organize** in the Android app. Preview suggested folders, exclude or lock apps and approve the changes. Launch apps from the **Hunters drawer** or add the **Hunters folders** home widget. **Undo last organization** restores the preceding Hunters layout. **Manage backups** keeps the first layout and your named copies.
+
+Samsung One UI has no supported interface that lets Hunters verify restoration of its native pages, folders, dock and widgets. Hunters leaves them untouched. No Accessibility service, root access or launcher change is needed.
+
+[Installation, backups, limitations and test results](docs/organizer.md) · [Preview](docs/organizer-preview.png) · [Undo and app drawer](docs/organizer.png)
+
+## App catalog
+
 | App | What it does | Stable release asset |
 | --- | --- | --- |
 | Drift Player | An external video player for Stremio with picture-in-picture and saved playback progress. Only the timer-free edition is available to download. | `DriftPlayer.apk` |
@@ -51,11 +61,15 @@ Hunters uses a violet stack with code brackets, Drift Player a blue wave and pla
 
 ## Build and test
 
-Use Linux, JDK 21, Android SDK platform 35 and build tools 35.0.0, Bash, OpenSSL, zip and curl. Set `ANDROID_HOME` to the SDK directory. The build fetches two pinned public Git blobs, checks their SHA-256 and APK signatures and caches them locally.
+Open the repository root in Android Studio with JDK 21, Android SDK platform 35 and build tools 35.0.0. Sync the included Gradle wrapper and select the app module. The native organizer is in `app/kotlin`, the installer and update engine are in `app/java`, and the catalog is in `app/assets`. Use a separate test device or emulator for debug builds because their certificate differs from the published APK. Keep the published app and its local backups installed.
+
+The first build needs network access for dependencies and two pinned public APKs. Gradle checks their SHA-256 and caches them in `build/cache`. The release script also verifies their signatures. For command-line builds use Linux, Bash, OpenSSL and curl. Set `ANDROID_HOME` to the SDK directory.
 
 Keep the original `hunters.p12` and `signing.pass` together in a protected directory outside the repository. Set `HUNTERS_SIGNING_DIR` to that directory. Back up both files securely. Losing the key prevents compatible updates. For isolated development, run `./build.sh --dev` to create a separate local test key and build for a test device. Do not distribute test builds.
 
 ```sh
+./gradlew :app:assembleDebug  # development APK for a test device
+./gradlew :app:testDebugUnitTest  # Android 13 and 15 organizer tests, plus captures under app/build/organizer-previews
 ./build.sh                    # signed output in build/Hunters-Everything-App.apk
 tests/updates.sh              # release selection and install queue tests, requires Maven Central once
 tests/updates.sh live         # resolve and verify live APKs via public HTTPS

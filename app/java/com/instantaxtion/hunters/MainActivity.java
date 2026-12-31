@@ -78,6 +78,12 @@ public final class MainActivity extends Activity {
             App target = "all".equals(id) ? null : App.find(id);
             library.io.execute(() -> library.update(target));
         }
+        @JavascriptInterface public void organizer() {
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed())
+                    startActivity(new Intent(MainActivity.this, com.instantaxtion.hunters.organizer.OrganizerActivity.class));
+            });
+        }
         @JavascriptInterface public void downloadHunters() {
             runOnUiThread(() -> {
                 String url = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/heads/main/"

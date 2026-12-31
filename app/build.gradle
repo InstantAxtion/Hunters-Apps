@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.instantaxtion.hunters'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId 'com.instantaxtion.hunters'
+        minSdk 26
+        targetSdk 35
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['java', 'kotlin']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets', layout.buildDirectory.dir('offlineAssets')]
+        }
+    }
+    androidResources.noCompress += ['apk']
+    testOptions.unitTests.includeAndroidResources = true
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions.jvmTarget = '17'
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}
+
+// Use the exact signed APKs reviewed for offline installation. Never fetch a moving branch here.
+def bundles = [
+    ['DriftPlayer','Drift','7685dfd75e9e582b14fae37f57f5f3e78b9573d9','51c1a836fcf7be33a4558da45a14125d9b0f53c0f5602e6bf448b5b2155f51b8'],
+    ['WIMPD','WIMPD','6a44f337631614b3c1f6e34eebd71ed8a79ac5c8','da7381d5422c48090ac38066483afd87adab206a310dc2ee550c6b4a4c82d252']
+]
+def installAssets = tasks.register('installAssets') {
+    inputs.property('pins', bundles.toString())
+    def target = layout.buildDirectory.dir('offlineAssets/downloads')
+    outputs.dir(target)
+    doLast {
+        target.get().asFile.mkdirs()
+        bundles.each { name, repo, blob, digest ->
+            File file = rootProject.file("build/cache/${name}-${blob}.apk")
+            if (!file.exists()) {
+                def conn = new URL("https://api.github.com/repos/InstantAxtion/${repo}/git/blobs/${blob}").openConnection()
+                conn.setRequestProperty('Accept', 'application/vnd.github.raw+json')
+                conn.connectTimeout = 20000
+                conn.readTimeout = 40000
+                byte[] data = conn.inputStream.withCloseable { it.bytes }
+                if (java.security.MessageDigest.getInstance('SHA-256').digest(data).encodeHex().toString() != digest)
+                    throw new GradleException("Download checksum failed for ${name}")
+                file.parentFile.mkdirs()
+                file.bytes = data
+            }
+            if (java.security.MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString() != digest)
+                throw new GradleException("Cache checksum failed for ${name}")
+            new File(target.get().asFile, name + '.apk').bytes = file.bytes
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn installAssets }

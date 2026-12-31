@@ -1,0 +1,198 @@
+package com.instantaxtion.hunters.organizer
+
+import android.app.AlertDialog
+import android.appwidget.AppWidgetManager
+import android.content.DialogInterface
+import android.content.Intent
+import android.content.pm.*
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Build
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import com.instantaxtion.hunters.R
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowAlertDialog
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.concurrent.CancellationException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33, 35], qualifiers = "w390dp-h844dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class OrganizerFlowTest {
+    private fun drain() {
+        repeat(3) {
+            Inventory.io.submit {}.get(20, TimeUnit.SECONDS)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+    }
+
+    private fun texts(v: View): List<TextView> = when (v) {
+        is TextView -> listOf(v)
+        is ViewGroup -> (0 until v.childCount).flatMap { texts(v.getChildAt(it)) }
+        else -> emptyList()
+    }
+    private fun click(v: View, title: String) {
+        val labels = texts(v)
+        val control = labels.firstOrNull { it.text.toString() == title }
+            ?: error("Missing $title in " + labels.map { it.text })
+        val target = generateSequence<View>(control) { it.parent as? View }.first { it.isClickable }
+        assertTrue("Failed to press $title", target.performClick())
+        drain()
+    }
+    private fun confirm(label: String) {
+        val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+        val positive = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+        assertEquals(label, positive.text.toString())
+        positive.performClick()
+        drain()
+    }
+    private fun capture(v: View, name: String) {
+        if (Build.VERSION.SDK_INT != 35) return
+        val dir = File("build/organizer-previews").apply { mkdirs() }
+        val w = 780
+        val h = if (name == "widget") 270 else 1688
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        v.layout(0, 0, w, h)
+        val image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(image))
+        File(dir,"$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        image.recycle()
+    }
+
+    @Test fun selectedReferenceIsPrivateAndCancelLeavesNoPartialPicture() {
+        val app = RuntimeEnvironment.getApplication()
+        val uri = Uri.parse("content://test.local/screenshot")
+        val image = Bitmap.createBitmap(180, 240, Bitmap.Config.ARGB_8888)
+        image.eraseColor(0xff463d89.toInt())
+        val buffer = ByteArrayOutputStream()
+        assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, buffer))
+        shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { buffer.toByteArray().inputStream() }
+        assertThrows(CancellationException::class.java) {
+            References.save(app, "Work", uri) { if (it == 95) throw CancellationException() }
+        }
+        assertTrue(References.list(app).isEmpty())
+        References.save(app, "Work", uri) {}
+        val file = References.list(app).single()
+        assertEquals("Work", References.label(file))
+        assertEquals(app.noBackupFilesDir, file.parentFile?.parentFile)
+        val stored = BitmapFactory.decodeFile(file.absolutePath)
+        assertEquals(image.width, stored.width)
+        assertEquals(image.height, stored.height)
+        assertEquals(image.getPixel(3, 3), stored.getPixel(3, 3))
+    }
+
+    @Suppress("DEPRECATION")
+    @Test fun previewApproveRestartUndoAndRestoreOriginalUsingRealButtons() {
+        val app = RuntimeEnvironment.getApplication()
+        val pm = shadowOf(app.packageManager)
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val sample = listOf("Bank", "Calendar", "Camera", "ChatGPT", "Clock", "Discord", "Drift Player", "Gallery",
+            "Gemini", "Maps", "Music", "Notes", "Phone", "WIMPD", "Weather", "Waze")
+        for ((i, name) in sample.withIndex()) {
+            val id = "example.demo.app$i"
+            val info = ApplicationInfo().apply { packageName = id; enabled = true; nonLocalizedLabel = name }
+            val activity = ActivityInfo().apply {
+                applicationInfo = info
+                packageName = id
+                this.name = "$id.Launch"
+                exported = true
+                enabled = true
+                nonLocalizedLabel = name
+            }
+            pm.installPackage(PackageInfo().apply {
+                packageName = id
+                applicationInfo = info
+                activities = arrayOf(activity)
+            })
+            pm.addResolveInfoForIntent(intent, ResolveInfo().apply { activityInfo = activity; nonLocalizedLabel = name })
+        }
+
+        val controller = Robolectric.buildActivity(OrganizerActivity::class.java).setup()
+        val a = controller.get()
+        drain()
+        assertTrue(texts(a.shell).map { it.text }.toString(), a.ready)
+        assertTrue(a.apps.size >= sample.size)
+        assertEquals("AI Tools", a.data.apps.first { it.label == "ChatGPT" }.category)
+        val start = a.layout
+        val host = shadowOf(AppWidgetManager.getInstance(app))
+        val id = host.createWidget(HuntersWidget::class.java, R.layout.hunters_widget)
+        // createWidget starts the same asynchronous callback as the system host.
+        drain()
+        assertEquals(4, host.getViewFor(id).findViewById<ViewGroup>(R.id.shortcuts).childCount)
+        val before = texts(host.getViewFor(id)).map { it.text.toString() }
+        assertTrue(before.toString(), "Bank" in before)
+        capture(a.shell, "start")
+        click(a.shell, "Preview organization")
+        assertEquals(start, Inventory.history(app).current(a.data.apps))
+        val proposed = a.preview!!
+        assertNotEquals(start, proposed)
+        assertTrue(proposed.home.slots.any { it?.name == "Finance & Banking" })
+        capture(a.shell, "preview")
+        click(a.shell, "Apply organization")
+        // Hold the writer until the real progress screen receives the Cancel tap.
+        val gate = CountDownLatch(1)
+        Inventory.io.submit { gate.await(20, TimeUnit.SECONDS) }
+        try {
+            val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(texts(a.shell).single { it.text.toString() == "Cancel" }.performClick())
+        } finally { gate.countDown() }
+        drain()
+        assertEquals(start, a.layout)
+        assertNull(a.data.state.previous)
+        assertEquals(before, texts(host.getViewFor(id)).map { it.text.toString() })
+        click(a.shell, "Organize all apps")
+        click(a.shell, "Apply organization")
+        confirm("Apply")
+        assertEquals(proposed, a.layout)
+        assertNotEquals(before, texts(host.getViewFor(id)).map { it.text.toString() })
+        capture(a.shell, "organized")
+        capture(host.getViewFor(id), "widget")
+        val grouped = texts(host.getViewFor(id)).map { it.text.toString() }
+        controller.pause().stop().destroy()
+        // Simulate a widget host still showing the pre-commit layout on reopening.
+        HuntersWidget.refresh(app, start.home, a.data.apps)
+        drain()
+        assertEquals(before, texts(host.getViewFor(id)).map { it.text.toString() })
+
+        val second = Robolectric.buildActivity(OrganizerActivity::class.java).setup()
+        val b = second.get()
+        drain()
+        assertEquals(proposed, b.layout)
+        assertEquals(grouped, texts(host.getViewFor(id)).map { it.text.toString() })
+        click(b.shell, "Undo last organization")
+        confirm("Undo")
+        assertEquals(start.encode(), b.layout.encode())
+        assertEquals(before, texts(host.getViewFor(id)).map { it.text.toString() })
+        capture(b.shell, "undone")
+        click(b.shell, "Organize all apps")
+        click(b.shell, "Apply organization")
+        confirm("Apply")
+        click(b.shell, "Manage backups")
+        capture(b.shell, "backups")
+        click(b.shell, "Restore original layout")
+        confirm("Restore")
+        assertEquals(start, b.layout)
+        click(b.shell, "Settings")
+        capture(b.shell, "settings")
+        second.pause().stop().destroy()
+    }
+}

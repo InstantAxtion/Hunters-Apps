@@ -31,6 +31,7 @@ with sync_playwright() as p:
         page.goto(url)
         page.evaluate("document.fonts.ready")
         assert page.locator("article").count() == 2
+        assert page.locator('#organize').is_hidden()
         assert page.locator("#count").inner_text() == "2"
         assert page.locator("article .art").count() == 2
         assert page.locator("#featured-platforms .platform").inner_text() == "Android"
@@ -87,12 +88,18 @@ with sync_playwright() as p:
     window.Hunters = {
         state: () => JSON.stringify(model),
         select: id => window.selected=id,
+        organizer: () => window.openedOrganizer=true,
         downloadHunters: () => window.directDownload=true,
         update: id => window.updated=id,
         check: () => { window.checks++; model.checking=true; refresh(); }
     }""")
     page.goto(url)
     page.evaluate("document.fonts.ready")
+    page.get_by_role("button", name="App organizer").click()
+    assert page.evaluate("openedOrganizer")
+    page.set_viewport_size({"width": 320, "height": 800})
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 390, "height": 840})
     manager = "Hunters Everything App"
     cards = page.locator("article h3")
     title = page.locator("#update-title")
