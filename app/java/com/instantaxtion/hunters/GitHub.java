@@ -88,9 +88,9 @@ class GitHub {
                         digest.substring(7));
             }
             if (a == App.VAULT) return null;
-            // A release link already pins the file. No contents or blob API calls are needed.
+            // Commit URLs are immutable. A tag can be republished, so revalidate it.
             String url = linkedUrl(a, latest.optString("body"), latest.getString("tag_name"));
-            if (url != null) return new Remote(url, url, null);
+            if (url != null) return new Remote(url.contains("/refs/tags/") ? null : url, url, null);
         }
         return a.branch == null ? null : publicFile(a, null);
     }
@@ -111,9 +111,10 @@ class GitHub {
 
     private String download(Remote remote, String cachedKey, File file) throws Exception {
         if (remote == null || (remote.key != null && remote.key.equals(cachedKey))) return null;
-        // Branch URLs move. Cache their HTTP validators separately from release keys.
-        String validator = remote.key == null && cachedKey.startsWith("etag:") && remote.sha256 == null
-                ? cachedKey.substring(5) : null;
+        // Only send an ETag back to the exact URL that supplied it.
+        String prefix = "etag:" + remote.url + "|";
+        String validator = remote.key == null && cachedKey.startsWith(prefix) && remote.sha256 == null
+                ? cachedKey.substring(prefix.length()) : null;
         String etag;
         try (FileOutputStream out = new FileOutputStream(file)) {
             etag = get(remote.url, BINARY, out, 100 * 1024 * 1024, validator);
@@ -130,7 +131,7 @@ class GitHub {
                 throw new Problem("Release checksum mismatch.");
         }
         if (remote.key != null) return remote.key;
-        return etag.isEmpty() ? "" : "etag:" + etag;
+        return etag.isEmpty() ? "" : prefix + etag;
     }
 
     private String json(String url) throws Exception {
@@ -152,6 +153,7 @@ class GitHub {
             try {
                 c.setInstanceFollowRedirects(false);
                 c.setUseCaches(false);
+                c.setRequestProperty("Cache-Control", "no-cache");
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(30000);
                 c.setRequestProperty("Accept", accept);

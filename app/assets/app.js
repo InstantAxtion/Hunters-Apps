@@ -1,6 +1,5 @@
 const $ = s => document.querySelector(s);
 const platforms = {
-  android8: {label: 'Android 8+', icon: 'phone'},
   android: {label: 'Android', icon: 'phone'},
   windows: {label: 'Windows', icon: 'desktop'},
   web: {label: 'Web', icon: 'globe'},
@@ -8,22 +7,22 @@ const platforms = {
 };
 const catalog = {
   player: {
-    name: 'Drift Player', category: 'Media', platforms: ['android8'],
+    name: 'Drift Player', category: 'Media', platforms: ['android'],
     summary: 'Play videos with picture-in-picture, background audio, and saved progress.',
     feature: 'Watch your videos in picture-in-picture or keep listening with the screen off.',
-    file: 'DriftPlayer.apk', version: '2.10', size: 5209359
+    file: 'DriftPlayer.apk', version: '2.11', size: 5209359
   },
   bills: {
-    name: 'WIMPD', category: 'Finance', platforms: ['android8'],
+    name: 'WIMPD', category: 'Finance', platforms: ['android'],
     summary: 'Track recurring bills, mark payments as paid, and get due date reminders.',
     feature: 'Stay ahead of monthly bills with offline payment tracking and timely reminders.',
-    file: 'WIMPD.apk', version: '1.1.0', size: 275436
+    file: 'WIMPD.apk', version: '1.3.0', size: 291818
   },
   vault: {
     name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters All in One App', category: 'App library', platforms: ['android8'], file: 'Hunters-All-in-One-App.apk', version: '1.0.8' }
+  hunters: { name: 'Hunters All in One App', category: 'App library', platforms: ['android'], file: 'Hunters-All-in-One-App.apk', version: '1.0.9' }
 };
 const bundled = ['player','bills'];
 const phone = window.Hunters;
@@ -59,8 +58,12 @@ function ordered(ids, order = 'default') {
   });
 }
 const timerStatus = 'Installed · Up to date';
+function versions(item) {
+  return 'v' + escapeText(item.installed) + ' → v' + escapeText(item.version);
+}
 function meta(item) {
   if (item.timerOnly) return `<span class="meta">${timerStatus}</span>`;
+  if (item.update) return `<span class="meta">${versions(item)}</span>`;
   if (!item.version) return '<span class="meta">No release yet</span>';
   const size = item.size >= 1000000 ? (item.size / 1000000).toFixed(1) + ' MB' : Math.ceil(item.size / 1000) + ' KB';
   return `<span class="meta">v${escapeText(item.version)}${item.size ? '<b></b>' + size : ''}</span>`;
@@ -104,9 +107,13 @@ function drawUpdates() {
   $('#badge').hidden = count === 0;
   $('#badge').textContent = count || '';
   if (page !== 'updates') return;
+  const incomplete = all.some(id => app(id).issue);
+  const result = count ? count + (count === 1 ? ' update available' : ' updates available') :
+    incomplete ? 'Some apps could not be checked' :
+    state.checked ? 'No updates found' : 'Ready to check for updates';
   const status = !phone ? 'Install Hunters All in One App on Android to check for updates.' :
     state.checking ? 'Checking for new releases…' :
-    state.checked ? 'Last check · ' + new Date(state.checked).toLocaleString() : 'Ready to check for updates.';
+    result + (state.checked ? ' · Last check ' + new Date(state.checked).toLocaleString() : '');
   $('#updates').innerHTML = `<h2>Updates</h2>
     <div class="panel"><div class="line"><div><h3>${phone ? 'Manual updates' : 'Hunters All in One App for Android'}</h3>
       <p>${status}</p></div>${!phone ? action('hunters', true) :
@@ -115,7 +122,7 @@ function drawUpdates() {
     </div><div class="panel">${all.map(id => {
       const a = app(id);
       const detail = a.timerOnly ? timerStatus :
-        a.update ? 'v' + escapeText(a.installed) + ' → v' + escapeText(a.version) : a.installed ? 'Installed · v' + escapeText(a.installed) : a.version ? 'Available · v' + escapeText(a.version) : 'Waiting for a signed release';
+        a.update ? versions(a) : a.installed ? 'Installed · v' + escapeText(a.installed) : a.version ? 'Available · v' + escapeText(a.version) : 'Waiting for a signed release';
       return `<div class="row"><div class="title">${artwork(id)}<div><h3>${a.name}</h3><small>${detail}</small>${availability(a)}
         ${a.issue ? '<p>'+escapeText(a.issue)+'</p>' : ''}</div></div>
         ${id === 'hunters' && !a.update ? '' : action(id)}</div>`;

@@ -27,9 +27,9 @@ with sync_playwright() as p:
         assert page.locator("article").count() == 2
         assert page.locator("#count").inner_text() == "2"
         assert page.locator("article .art").count() == 2
-        assert page.locator("#featured-platforms .platform").inner_text() == "Android 8+"
-        assert page.locator("article .platform").all_inner_texts() == ["Android 8+", "Android 8+"]
-        assert page.locator("article").get_by_role("group", name="Available on Android 8+").count() == 2
+        assert page.locator("#featured-platforms .platform").inner_text() == "Android"
+        assert page.locator("article .platform").all_inner_texts() == ["Android", "Android"]
+        assert page.locator("article").get_by_role("group", name="Available on Android").count() == 2
         assert page.locator("#brand-mark .symbol").count() == 1
         assert "Account Security" not in page.locator("body").inner_text()
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
@@ -65,7 +65,7 @@ with sync_playwright() as p:
     page.add_init_script("""window.checks = 0; window.Hunters = {
         state: () => JSON.stringify({apps:{
             player:{installed:'2.10'}, bills:{installed:'1.0.0', update:true},
-            hunters:{installed:'1.0.7',update:true,version:'1.0.8'},
+            hunters:{installed:'1.0.8',update:true,version:'1.0.9'},
             vault: window.checks ? {downloadable:true,version:'1.0.99',size:8650000} : {installed:'1.0.0',downloadable:false}
         }}),
         select: id => window.selected=id, check: () => { window.checks++; refresh(); }
@@ -78,9 +78,9 @@ with sync_playwright() as p:
     assert "Account Security" not in page.locator("#cards").inner_text()
     page.locator("nav button").last.click()
     assert "Account Security" not in page.locator("#updates").inner_text()
-    assert "v1.0.7 → v1.0.8" in page.locator("#updates").inner_text()
+    assert "v1.0.8 → v1.0.9" in page.locator("#updates").inner_text()
     assert "Connect GitHub" not in page.locator("body").inner_text()
-    assert page.locator("#updates .platform").all_inner_texts() == ["Android 8+"] * 3
+    assert page.locator("#updates .platform").all_inner_texts() == ["Android"] * 3
     assert page.evaluate("window.checks") == 0
     page.get_by_role("button", name="Check now", exact=True).click()
     assert page.evaluate("window.checks") == 1
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     # Model a fresh Android snapshot after WIMPD updates and Drift Player is removed.
     page.evaluate("""() => {
         window.Hunters.state = () => JSON.stringify({apps:{
-            hunters:{installed:'1.0.8'}, bills:{installed:'1.1.0'},
+            hunters:{installed:'1.0.9'}, bills:{installed:'1.1.0'},
             vault:{version:'1.1', installed:'1.0', downloadable:true, update:true}
         }});
         refresh();
@@ -134,7 +134,7 @@ with sync_playwright() as p:
     page.evaluate("""() => {
         window.player = {installed:'1.0', version:'1.0', timerOnly:true, downloadable:false, update:false};
         window.Hunters.state = () => JSON.stringify({apps:{
-            player:window.player, hunters:{installed:'1.0.8'}
+            player:window.player, hunters:{installed:'1.0.9'}
         }});
         refresh();
     }""")
@@ -162,6 +162,32 @@ with sync_playwright() as p:
     page.evaluate("window.player = {}; refresh()")
     assert page.get_by_label("Download Drift Player").is_visible()
     assert timer_status not in page.locator("#updates").inner_text()
+    # Multiple installed apps can need updates together, including after a failed check.
+    page.set_viewport_size({"width": 320, "height": 850})
+    page.evaluate("""() => {
+        window.apps = {
+            player:{installed:'2.10',version:'2.11',update:true},
+            bills:{installed:'1.2.1',version:'1.3.0',update:true},
+            hunters:{installed:'1.0.9'}
+        };
+        window.Hunters.state = () => JSON.stringify({apps:window.apps, checked:Date.now()});
+        refresh();
+    }""")
+    assert page.locator("#badge").inner_text() == "2"
+    assert "2 updates available" in page.locator("#updates").inner_text()
+    assert update_names.all_inner_texts() == ["Drift Player", "WIMPD", manager]
+    assert "8+" not in page.locator("#updates").inner_text()
+    page.locator("nav button").first.click()
+    assert page.locator("article .meta").all_inner_texts() == ["v2.10 → v2.11", "v1.2.1 → v1.3.0"]
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    page.locator("nav button").last.click()
+    page.evaluate("window.apps.bills = {installed:'1.3.0'}; refresh()")
+    assert "1 update available" in page.locator("#updates").inner_text()
+    page.evaluate("window.apps.player = {installed:'2.11', issue:'Check failed.'}; refresh()")
+    assert "Some apps could not be checked" in page.locator("#updates").inner_text()
+    page.evaluate("delete window.apps.player.issue; refresh()")
+    assert "No updates found" in page.locator("#updates").inner_text()
+    assert page.locator("#badge").is_hidden()
     assert not errors, errors
     print("Layout, browsing, downloads and update controls passed.")
     browser.close()

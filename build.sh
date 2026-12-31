@@ -14,7 +14,7 @@ work=$(mktemp -d "$PWD/build/compile.XXXXXX")
 mkdir -p "$work"/{gen,classes,dex,assets/downloads}
 
 bundle() {
-    local file="build/cache/$1.apk"
+    local file="build/cache/$1-$3.apk"
     if [[ ! -f "$file" ]]; then
         curl -q -fsSL --proto '=https' -H 'Accept: application/vnd.github.raw+json' \
             "https://api.github.com/repos/InstantAxtion/$2/git/blobs/$3" -o "$work/$1.apk"
@@ -25,8 +25,8 @@ bundle() {
     "$tools/apksigner" verify "$file"
     cp "$file" "$work/assets/downloads/$1.apk"
 }
-bundle DriftPlayer Drift ed8024f144c456e3e54b969f6821b86767d59db1 90761ed3e189965293b87fdf45575b11ab0043a24db90c37bef4be96d39ffb85
-bundle WIMPD WIMPD 806f82888cb2cdfc8ba42ea2b2d63daec8d68702 0bc50a87fe200e79ea60c7a4bcfbe448fa47dbdad7d5bda353e7398a83422792
+bundle DriftPlayer Drift 3314f57fedbe676fda7af4d73f1bba43b5b2e77c ee6790afe98ccca621acb54ba74844aa79df7d733f7cef0ebe181632638e9d7e
+bundle WIMPD WIMPD 41fee65fbb677e3e78a847327d17e536c1a1b700 994f81f606be93097e7eccab64a1efeb8aa0f92c791013e67900bdae87dd1c06
 cp app/assets/* "$work/assets/"
 
 "$tools/aapt2" compile --dir app/res -o "$work/res.zip"

@@ -48,11 +48,12 @@ public class Updates {
         assert GitHub.linkedUrl(App.PLAYER, base + "DriftPlayer.apk", "v2").equals(raw + "Drift/" + sha + "/DriftPlayer.apk");
         assert GitHub.linkedUrl(App.BILLS, "https://github.com/InstantAxtion/WIMPD/raw/refs/tags/v1.1.0/downloads/WIMPD.apk", "v1.1.0")
                 .equals(raw + "WIMPD/refs/tags/v1.1.0/downloads/WIMPD.apk");
-        String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.8/downloads/Hunters-All-in-One-App.apk";
-        assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.0.8").equals(raw + "Hunters-Apps/refs/tags/v1.0.8/downloads/Hunters-All-in-One-App.apk");
-        assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.0.7") == null;
+        String managerLink = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.9/downloads/Hunters-All-in-One-App.apk";
+        assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.0.9").equals(raw + "Hunters-Apps/refs/tags/v1.0.9/downloads/Hunters-All-in-One-App.apk");
+        assert GitHub.linkedUrl(App.HUNTERS, managerLink, "v1.0.8") == null;
         fallbackTests();
-        assert App.isUpdate(8, 9);
+        republishedTagTest(managerLink);
+        assert App.isUpdate(9, 10);
         assert !App.isUpdate(3, 3);
         assert !App.isUpdate(3, 2);
         assert !App.isUpdate(-1, 3);
@@ -100,6 +101,33 @@ public class Updates {
         }
     }
 
+    static void republishedTagTest(String link) throws Exception {
+        File tmp = new File("build/tests/republished.apk");
+        class Tagged extends GitHub {
+            String etag = "first";
+            @Override String get(String url, String accept, OutputStream out, int limit, String validator) throws IOException {
+                if (url.contains("/releases?")) {
+                    JSONObject release = release("other", 1).put("tag_name", "v1.0.9").put("body", link);
+                    out.write(new JSONArray().put(release).toString().getBytes("UTF-8"));
+                    return "";
+                }
+                assert url.equals(GitHub.linkedUrl(App.HUNTERS, link, "v1.0.9"));
+                if (etag.equals(validator)) return null;
+                out.write(etag.getBytes("UTF-8"));
+                return etag;
+            }
+        }
+        Tagged api = new Tagged();
+        String first = api.fetch(App.HUNTERS, "", tmp);
+        assert api.fetch(App.HUNTERS, first, tmp) == null;
+        api.etag = "second";
+        String newer = api.fetch(App.HUNTERS, first, tmp);
+        assert newer != null && !newer.equals(first);
+        assert Files.readString(tmp.toPath()).equals("second");
+        Files.deleteIfExists(tmp.toPath());
+        System.out.println("Revalidation of updated APK at the same release URL passed.");
+    }
+
     static void fallbackTests() throws Exception {
         File tmp = new File("build/tests/test-download.apk");
         Map<App,String> paths = Map.of(
@@ -135,7 +163,7 @@ public class Updates {
                     continue;
                 }
                 String key = limited.fetch(app, "", tmp);
-                assert key.equals("etag:test-tag") && tmp.length() == 1;
+                assert key.endsWith("/" + limited.expected + "|test-tag") && tmp.length() == 1;
                 assert limited.fetch(app, key, tmp) == null;
             }
             assert limited.attempts == 1;

@@ -47,7 +47,7 @@ final class Library {
                 if (a.bundledBlob == null) continue;
                 File tmp = temp(a);
                 try {
-                    if (a.bundledBlob.equals(prefs.getString("bundle." + a.id, "")) && cached(a).exists())
+                    if (a.bundledBlob.equals(prefs.getString("bundle." + a.id, "")) && !cachedKey(a).isEmpty())
                         continue;
                     try (InputStream in = context.getAssets().open("downloads/" + (a == App.PLAYER ? "DriftPlayer.apk" : "WIMPD.apk"));
                          FileOutputStream out = new FileOutputStream(tmp)) {
@@ -128,13 +128,24 @@ final class Library {
         return cached(a).exists() ? inspect(a, cached(a)) : null;
     }
 
+    // A saved release URL alone does not prove the corresponding APK is still on disk.
+    private PackageInfo verifiedCache(App a) {
+        try { return available(a); }
+        catch (Exception invalidCache) { return null; }
+    }
+
+    private String cachedKey(App a) {
+        PackageInfo previous = verifiedCache(a);
+        if (previous == null || code(previous) != prefs.getLong("code." + a.id, -1)) return "";
+        return prefs.getString(a.id, "");
+    }
+
     private void accept(App a, File tmp, String key) throws Exception {
         PackageInfo incoming = inspect(a, tmp);
-        PackageInfo previous = available(a);
-        if (previous == null || code(incoming) > code(previous)) {
-            if (!tmp.renameTo(cached(a))) throw new GitHub.Problem("Could not save download.");
-        }
-        prefs.edit().putString(a.id, key).apply();
+        PackageInfo previous = verifiedCache(a);
+        if (code(incoming) < code(previous)) return;
+        if (!tmp.renameTo(cached(a))) throw new GitHub.Problem("Could not save download.");
+        prefs.edit().putString(a.id, key).putLong("code." + a.id, code(incoming)).apply();
     }
 
     void publish() {
@@ -201,9 +212,11 @@ final class Library {
                 if (a == App.PLAYER && isTimer(installed(a))) continue;
                 File tmp = temp(a);
                 try {
-                    String cachedKey = cached(a).isFile() ? prefs.getString(a.id, "") : "";
-                    String key = github.fetch(a, cachedKey, tmp);
-                    if (key != null) accept(a, tmp, key);
+                    String key = github.fetch(a, cachedKey(a), tmp);
+                    if (key != null) {
+                        accept(a, tmp, key);
+                        publish();
+                    }
                 } catch (GitHub.Problem e) { issues.put(a, e.getMessage()); }
                 catch (Exception e) { issues.put(a, "Check failed. Try again when online."); }
                 finally { tmp.delete(); }

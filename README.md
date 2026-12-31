@@ -20,6 +20,8 @@ Account Security is hidden until a manual check downloads and verifies a signed 
 
 The featured app, catalog cards and Updates list show each app’s supported platforms. Search by platform name to filter the catalog. Hunters installs Android APKs only. Platform labels are maintained in `app/assets/app.js` as other editions become available.
 
+Hunters compares the installed Android version code with verified APKs on the device. The bundled releases are Drift Player 2.11 and WIMPD 1.3.0. An older installation can show an update immediately, even offline. Use **Updates → Check now** for newer GitHub releases. A check revalidates tagged downloads and replaces unusable cached APKs after verifying the incoming file.
+
 The Apps and Updates lists show available updates first, then installed apps, then other downloads. Name and size sorting apply within each group.
 
 ## Manual updates
@@ -57,7 +59,7 @@ python3 tests/ui.py           # Python Playwright and /usr/bin/chromium
 python3 serve.py              # local browser catalog on port 8080 using downloads/Hunters-All-in-One-App.apk
 ```
 
-For a Hunters All in One App release, increment versionCode and versionName in app/AndroidManifest.xml and the web fallback version in app/assets/app.js. Build with the original key, check the signer below, then copy build/Hunters-All-in-One-App.apk to downloads/Hunters-All-in-One-App.apk. Commit the reviewed source and APK to main and either attach the APK or link to the tagged file from the stable release notes using the exact URL format https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.8/downloads/Hunters-All-in-One-App.apk with the new tag. Run `tests/updates.sh verify-release` to compare the live self-update with the checked-in file. The browser preview tests the catalog and bundled downloads. Confirm installation on Android.
+For a Hunters All in One App release, increment versionCode and versionName in app/AndroidManifest.xml and the web fallback version in app/assets/app.js. Build with the original key, check the signer below, then copy build/Hunters-All-in-One-App.apk to downloads/Hunters-All-in-One-App.apk. Commit the reviewed source and APK to main and either attach the APK or link to the tagged file from the stable release notes using the exact URL format https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.9/downloads/Hunters-All-in-One-App.apk with the new tag. Run `tests/updates.sh verify-release` to compare the live self-update with the checked-in file. The browser preview tests the catalog and bundled downloads. Confirm installation on Android.
 
 Hunters All in One App signing certificate SHA-256
 
