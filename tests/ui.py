@@ -12,6 +12,10 @@ serve.APK = serve.ROOT / "build/Hunters-All-in-One-App.apk"
 server = serve.ThreadingHTTPServer(("127.0.0.1", 0), serve.Catalog)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f"http://127.0.0.1:{server.server_port}/"
+with ZipFile(serve.APK) as apk:
+    assert {name for name in apk.namelist() if name.endswith(".apk")} == {
+        "assets/downloads/DriftPlayer.apk", "assets/downloads/WIMPD.apk"
+    }
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path="/usr/bin/chromium")
     errors = []
@@ -58,7 +62,7 @@ with sync_playwright() as p:
     page.add_init_script("""window.checks = 0; window.Hunters = {
         state: () => JSON.stringify({apps:{
             player:{installed:'2.10'}, bills:{installed:'1.0.0', update:true},
-            hunters:{installed:'1.0.5',update:true,version:'1.0.6'},
+            hunters:{installed:'1.0.6',update:true,version:'1.0.7'},
             vault: window.checks ? {downloadable:true,version:'1.0.99',size:8650000} : {installed:'1.0.0',downloadable:false}
         }}),
         select: id => window.selected=id, check: () => { window.checks++; refresh(); }
@@ -71,7 +75,7 @@ with sync_playwright() as p:
     assert "Account Security" not in page.locator("#cards").inner_text()
     page.locator("nav button").last.click()
     assert "Account Security" not in page.locator("#updates").inner_text()
-    assert "v1.0.5 → v1.0.6" in page.locator("#updates").inner_text()
+    assert "v1.0.6 → v1.0.7" in page.locator("#updates").inner_text()
     assert "Connect GitHub" not in page.locator("body").inner_text()
     assert page.evaluate("window.checks") == 0
     page.get_by_role("button", name="Check now", exact=True).click()
@@ -104,7 +108,7 @@ with sync_playwright() as p:
     # Model a fresh Android snapshot after WIMPD updates and Drift Player is removed.
     page.evaluate("""() => {
         window.Hunters.state = () => JSON.stringify({apps:{
-            hunters:{installed:'1.0.6'}, bills:{installed:'1.1.0'},
+            hunters:{installed:'1.0.7'}, bills:{installed:'1.1.0'},
             vault:{version:'1.1', installed:'1.0', downloadable:true, update:true}
         }});
         refresh();
@@ -117,6 +121,39 @@ with sync_playwright() as p:
     page.get_by_label("Search apps").fill("media")
     assert cards.all_inner_texts() == ["Drift Player"]
     assert page.evaluate("window.checks") == 1
+    # Only the timer edition is present. It uses the existing entry and never adds a badge.
+    page.get_by_label("Search apps").fill("")
+    page.evaluate("""() => {
+        window.player = {installed:'1.0', version:'1.0', timerOnly:true, downloadable:false, update:false};
+        window.Hunters.state = () => JSON.stringify({apps:{
+            player:window.player, hunters:{installed:'1.0.7'}
+        }});
+        refresh();
+    }""")
+    timer_status = "Installed · Up to date"
+    assert cards.all_inner_texts() == ["Drift Player", "WIMPD"]
+    assert page.locator("#featured .meta").inner_text() == timer_status
+    assert page.locator("article .meta").first.inner_text() == timer_status
+    assert page.get_by_label("Open Drift Player").count() == 2
+    assert page.locator("#badge").is_hidden()
+    for width in (320, 390, 960):
+        page.set_viewport_size({"width": width, "height": 840})
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    page.locator("nav button").last.click()
+    page.get_by_role("button", name="Check now").click()
+    assert update_names.all_inner_texts() == [manager, "Drift Player", "WIMPD"]
+    assert page.locator("#updates").get_by_text(timer_status, exact=True).count() == 1
+    assert not page.locator("#badge").is_visible()
+    page.get_by_label("Open Drift Player").click()
+    assert page.evaluate("window.selected") == "player"
+    # Installing a managed edition restores updates. Removing both restores Download.
+    page.evaluate("window.player = {installed:'2.10', version:'2.11', update:true}; refresh()")
+    assert update_names.first.inner_text() == "Drift Player"
+    assert page.get_by_label("Update Drift Player").is_visible()
+    assert page.locator("#badge").inner_text() == "1"
+    page.evaluate("window.player = {}; refresh()")
+    assert page.get_by_label("Download Drift Player").is_visible()
+    assert timer_status not in page.locator("#updates").inner_text()
     assert not errors, errors
     print("Layout, browsing, downloads and update controls passed.")
     browser.close()

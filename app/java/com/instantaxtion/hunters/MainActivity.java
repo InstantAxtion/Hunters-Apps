@@ -111,9 +111,9 @@ public final class MainActivity extends Activity {
         }
     }
 
-    void open(App a) {
+    void open(App a, String packageName) {
         runOnUiThread(() -> {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(a.pkg);
+            Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
             if (launch == null) message("Couldn’t open " + a.label);
             else startActivity(launch);
         });

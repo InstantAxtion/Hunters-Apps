@@ -32,6 +32,8 @@ final class Library {
     volatile Runnable listener;
     private boolean checking;
     private static final int LEGACY_JOB = 982;
+    // Recognized for opening only. This package is never an install or update target.
+    private static final String DRIFT_TIMER = "app.drift.player";
 
     private Library(Context context) {
         this.context = context;
@@ -74,20 +76,41 @@ final class Library {
     }
 
     @SuppressWarnings("deprecation")
-    private PackageInfo installed(App a) {
-        try { return pm.getPackageInfo(a.pkg, PackageManager.GET_SIGNATURES); }
+    private PackageInfo findPackage(String pkg) {
+        try { return pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES); }
         catch (PackageManager.NameNotFoundException missing) { return null; }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static String signer(PackageInfo info) {
+        if (info.signatures == null || info.signatures.length != 1) return null;
+        try {
+            return GitHub.hex(MessageDigest.getInstance("SHA-256").digest(info.signatures[0].toByteArray()));
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new AssertionError(impossible);
+        }
+    }
+
+    private PackageInfo installed(App a) {
+        PackageInfo managed = findPackage(a.pkg);
+        if (managed != null || a != App.PLAYER) return managed;
+        PackageInfo timer = findPackage(DRIFT_TIMER);
+        return timer != null && a.certificate.equals(signer(timer)) ? timer : null;
+    }
+
+    private static boolean isTimer(PackageInfo info) {
+        return info != null && DRIFT_TIMER.equals(info.packageName);
     }
 
     @SuppressWarnings("deprecation")
     private PackageInfo inspect(App a, File apk) throws Exception {
         PackageInfo info = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNATURES);
-        if (info == null || !a.pkg.equals(info.packageName) || info.signatures == null || info.signatures.length != 1)
+        String signer = info == null ? null : signer(info);
+        if (signer == null || !a.pkg.equals(info.packageName))
             throw new GitHub.Problem("Invalid or unsigned APK.");
-        String signer = GitHub.hex(MessageDigest.getInstance("SHA-256").digest(info.signatures[0].toByteArray()));
         if (a.certificate != null && !a.certificate.equals(signer))
             throw new GitHub.Problem("Unrecognized signing key.");
-        PackageInfo current = installed(a);
+        PackageInfo current = findPackage(a.pkg);
         if (current != null && !java.util.Arrays.equals(info.signatures, current.signatures))
             throw new GitHub.Problem("Installed app has a different signing key.");
         if (info.applicationInfo.minSdkVersion > Build.VERSION.SDK_INT)
@@ -121,8 +144,11 @@ final class Library {
                 JSONObject item = new JSONObject();
                 PackageInfo current = installed(a);
                 if (current != null) item.put("installed", current.versionName);
+                boolean timerOnly = isTimer(current);
+                if (timerOnly) item.put("timerOnly", true).put("update", false);
                 try {
-                    PackageInfo next = available(a);
+                    // A cached Player APK belongs to a different edition, even when newer.
+                    PackageInfo next = timerOnly ? null : available(a);
                     item.put("downloadable", next != null);
                     if (next != null && code(next) > code(current)) {
                         item.put("version", next.versionName).put("size", cached(a).length());
@@ -136,7 +162,7 @@ final class Library {
                     item.put("version", JSONObject.NULL);
                     item.put("issue", "Could not verify the APK or installed signing key.");
                 }
-                if (issues.containsKey(a)) item.put("issue", issues.get(a));
+                if (!timerOnly && issues.containsKey(a)) item.put("issue", issues.get(a));
                 apps.put(a.id, item);
             }
             snapshot = new JSONObject().put("apps", apps)
@@ -150,9 +176,9 @@ final class Library {
         io.execute(() -> {
             try {
                 PackageInfo current = installed(a);
-                PackageInfo next = available(a);
+                PackageInfo next = isTimer(current) ? null : available(a);
                 if (current != null && code(current) >= code(next)) {
-                    activity.open(a);
+                    activity.open(a, current.packageName);
                 } else if (next == null) {
                     activity.message("No verified download yet. Check Updates.");
                 } else if (!pm.canRequestPackageInstalls()) {
@@ -172,6 +198,7 @@ final class Library {
             GitHub github = new GitHub();
             for (App a : App.values()) {
                 issues.remove(a);
+                if (a == App.PLAYER && isTimer(installed(a))) continue;
                 File tmp = temp(a);
                 try {
                     GitHub.Remote remote = github.latest(a);

@@ -10,9 +10,11 @@ Install the APK on Android 8 or later with an up-to-date Android System WebView.
 
 | App | What it does | Stable release asset |
 | --- | --- | --- |
-| Drift Player | Watch videos, listen with the screen off and resume playback. Only the timer-free edition is supported. | `DriftPlayer.apk` |
+| Drift Player | Watch videos, listen with the screen off and resume playback. Only the timer-free edition is available to download. | `DriftPlayer.apk` |
 | WIMPD | Track recurring bills and receive reminders before payments are due. | `WIMPD.apk` |
 | Hunters All in One App | Browse the library, install apps and check for updates. | `Hunters-All-in-One-App.apk` |
+
+If only the official Drift edition with timers is installed, the existing Drift Player entry shows **Installed · Up to date** and opens it. This status is fixed. Hunters skips Drift release checks in this case and never offers the timer edition as a download. If both editions are installed, Open and manual update checks use the timer-free edition.
 
 Account Security is hidden until a manual check downloads and verifies a signed `Hunters-Account-Security-System-Android.apk` from a stable release. The catalog uses an explicit list of packages. Games and unrelated repositories are excluded. Adding another app requires a catalog change.
 
@@ -50,7 +52,7 @@ python3 tests/ui.py           # Python Playwright and /usr/bin/chromium
 python3 serve.py              # local browser catalog on port 8080 using downloads/Hunters-All-in-One-App.apk
 ```
 
-For a Hunters All in One App release, increment versionCode and versionName in app/AndroidManifest.xml and the web fallback version in app/assets/app.js. Build with the original key, check the signer below, then copy build/Hunters-All-in-One-App.apk to downloads/Hunters-All-in-One-App.apk. Commit the reviewed source and APK to main and either attach the APK or link to the tagged file from the stable release notes using the exact URL format https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.6/downloads/Hunters-All-in-One-App.apk with the new tag. Run `tests/updates.sh verify-release` to compare the live self-update with the checked-in file. The browser preview tests the catalog and bundled downloads. Confirm installation on Android.
+For a Hunters All in One App release, increment versionCode and versionName in app/AndroidManifest.xml and the web fallback version in app/assets/app.js. Build with the original key, check the signer below, then copy build/Hunters-All-in-One-App.apk to downloads/Hunters-All-in-One-App.apk. Commit the reviewed source and APK to main and either attach the APK or link to the tagged file from the stable release notes using the exact URL format https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.0.7/downloads/Hunters-All-in-One-App.apk with the new tag. Run `tests/updates.sh verify-release` to compare the live self-update with the checked-in file. The browser preview tests the catalog and bundled downloads. Confirm installation on Android.
 
 Hunters All in One App signing certificate SHA-256
 

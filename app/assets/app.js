@@ -16,7 +16,7 @@ const catalog = {
     name: 'Account Security', category: 'Security',
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters-All-in-One-App.apk', version: '1.0.6' }
+  hunters: { name: 'Hunters All in One App', category: 'App library', file: 'Hunters-All-in-One-App.apk', version: '1.0.7' }
 };
 const bundled = ['player','bills'];
 const phone = window.Hunters;
@@ -51,7 +51,9 @@ function ordered(ids, order = 'default') {
     return 0;
   });
 }
+const timerStatus = 'Installed · Up to date';
 function meta(item) {
+  if (item.timerOnly) return `<span class="meta">${timerStatus}</span>`;
   if (!item.version) return '<span class="meta">No release yet</span>';
   const size = item.size >= 1000000 ? (item.size / 1000000).toFixed(1) + ' MB' : Math.ceil(item.size / 1000) + ' KB';
   return `<span class="meta">v${escapeText(item.version)}${item.size ? '<b></b>' + size : ''}</span>`;
@@ -98,7 +100,8 @@ function drawUpdates() {
       ${phone ? '<p>Check now downloads changed APKs for verification. Tap Update to install each one.</p>' : ''}
     </div><div class="panel">${all.map(id => {
       const a = app(id);
-      const detail = a.update ? 'v' + escapeText(a.installed) + ' → v' + escapeText(a.version) : a.installed ? 'Installed · v' + escapeText(a.installed) : a.version ? 'Available · v' + escapeText(a.version) : 'Waiting for a signed release';
+      const detail = a.timerOnly ? timerStatus :
+        a.update ? 'v' + escapeText(a.installed) + ' → v' + escapeText(a.version) : a.installed ? 'Installed · v' + escapeText(a.installed) : a.version ? 'Available · v' + escapeText(a.version) : 'Waiting for a signed release';
       return `<div class="row"><div class="title">${artwork(id)}<div><h3>${a.name}</h3><small>${detail}</small>
         ${a.issue ? '<p>'+escapeText(a.issue)+'</p>' : ''}</div></div>
         ${id === 'hunters' && !a.update ? '' : action(id)}</div>`;
