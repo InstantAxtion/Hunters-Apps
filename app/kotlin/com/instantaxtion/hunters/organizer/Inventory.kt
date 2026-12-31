@@ -11,6 +11,9 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.os.Build
 import android.os.Process
+import com.instantaxtion.hunters.App
+import com.instantaxtion.hunters.BuiltIn
+import com.instantaxtion.hunters.R
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -30,10 +33,18 @@ object Groups {
         "Utilities" to "calculator|clock|alarm|torch|weather|file|chrome|firefox|browser|safari|internet|opera|edge|brave|authenticator|password|scanner|vpn|translator|translate|speedtest|recorder|tools|hunters|automation|smartthings|home|security",
         "Samsung & System Apps" to "samsung|settings|systemui|galaxy|bixby|android settings"
     ).mapValues { (_, words) -> Regex("(?:^| )(?:" + words + ")(?:s|ing)?(?: |$)") }
-    val choices get() = hints.keys.toList()
+    const val HUNTERS = "Hunters apps"
+    val choices get() = hints.keys.toList() + HUNTERS
 
     @Suppress("DEPRECATION")
     fun guess(pkg: String, label: String, info: ApplicationInfo): String {
+        // Match both Drift editions and the Hunters catalog even with localized launcher names.
+        when (App.forPackage(pkg)) {
+            App.PLAYER, App.TIMER -> return "Entertainment"
+            App.BILLS -> return "Finance & Banking"
+            App.HUNTERS, App.VAULT -> return "Utilities"
+            null -> Unit
+        }
         if (info.category == ApplicationInfo.CATEGORY_GAME || info.flags and ApplicationInfo.FLAG_IS_GAME != 0) return "Gaming"
         val tokens = (label + " " + pkg).replace(Regex("([a-z])([A-Z])"), "$1 $2")
             .lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), " ")
@@ -87,17 +98,28 @@ object Inventory {
             .also { check(it.isNotEmpty()) { "Android returned no launchable apps. No layout was changed." } }
     }
 
-    fun keys(c: Context) = visible(c).keys
+    // Internal tools have private activities and no launcher entries of their own.
+    private fun tools(c: Context) = BuiltIn.entries.associateBy { ComponentName(c, it.target).flattenToString() }
+
+    fun keys(c: Context) = visible(c).keys + tools(c).keys
     fun scan(c: Context, frequent: Boolean = false, progress: (Int) -> Unit = {}): List<LaunchApp> {
         val pm = c.packageManager
         val found = visible(c)
         val counts = if (frequent) counts(c) else emptyMap()
-        return found.entries.mapIndexed { index, (id, entry) ->
+        val tools = tools(c)
+        val entries = found.entries.mapIndexed { index, (id, entry) ->
             progress(index * 100 / found.size)
             val pkg = entry.activityInfo.packageName
             val label = entry.loadLabel(pm)?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: pkg
             LaunchApp(id, label, Groups.guess(pkg, label, entry.activityInfo.applicationInfo), counts[pkg] ?: 0)
-        }.sortedBy { it.label.lowercase(Locale.ROOT) }
+        }
+        val internal = tools.map { (id, tool) ->
+            when (tool) {
+                BuiltIn.NOTES -> LaunchApp(id, c.getString(R.string.notes_widget), "Productivity")
+                BuiltIn.ORGANIZER -> LaunchApp(id, c.getString(R.string.organizer_widget), "Utilities")
+            }
+        }
+        return (entries + internal).distinctBy { it.id }.sortedBy { it.label.lowercase(Locale.ROOT) }
     }
 
     @Suppress("DEPRECATION")
@@ -114,5 +136,14 @@ object Inventory {
         } catch (_: PackageManager.NameNotFoundException) { pkg }
     }
 
-    fun intent(id: String) = Intent.makeMainActivity(requireNotNull(ComponentName.unflattenFromString(id)))
+    fun builtIn(component: ComponentName) = BuiltIn.entries.firstOrNull {
+        component.className == it.target.name && App.forPackage(component.packageName) == App.HUNTERS
+    }
+
+    fun intent(id: String): Intent {
+        val target = requireNotNull(ComponentName.unflattenFromString(id))
+        return if (builtIn(target) == null) Intent.makeMainActivity(target)
+        else Intent(Intent.ACTION_VIEW).setComponent(target)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
 }

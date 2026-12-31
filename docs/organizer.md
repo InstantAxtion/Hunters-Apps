@@ -7,7 +7,7 @@ Android lets Hunters find launchable apps, provide widgets and request pinned sh
 ## Install or update
 
 - **Already have Hunters?** Tap **Check updates** on the Apps page or **Check now** in an older release, then **Update app** next to **Hunters Everything App**. Approve Android's update prompt. The separate Built-in apps tab is included in version 1.5.0.
-- **First installation?** [Download the signed Android APK](https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.5.1/downloads/Hunters-Everything-App.apk) and open it from Downloads. If Android asks, allow your browser or file manager to install apps from this source. Return to the installer and tap **Install**. You can turn off that permission afterward. A GitHub account is unnecessary.
+- **First installation?** [Download the signed Android APK](https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.6.0/downloads/Hunters-Everything-App.apk) and open it from Downloads. If Android asks, allow your browser or file manager to install apps from this source. Return to the installer and tap **Install**. You can turn off that permission afterward. A GitHub account is unnecessary.
 - Keep your existing data. If Android rejects an update, check the version and signing certificate before proceeding. Uninstalling Hunters or clearing its storage erases local layouts and private copies of screenshots.
 
 Hunters targets Android 15 and supports Android 8.0 and newer with an up-to-date Android System WebView. Widget placement and available space depend on your launcher. The organizer runs on demand, works offline and needs no root, computer, ADB or Samsung account.
@@ -16,7 +16,7 @@ Hunters targets Android 15 and supports Android 8.0 and newer with an up-to-date
 
 **Accessibility** requires no setup. Leave Accessibility settings unchanged. Hunters has no accessibility service.
 
-**Usage access** is optional. The default alphabetical sort needs no extra permission. For frequency sorting, tap **App Organizer → Settings → Most used → Open settings**. Select **Hunters Everything App** in Android's Usage access list, allow access and return to Hunters. You can revoke it in that same Android settings screen. Hunters counts switches into apps over the last seven days of available events. Counts stay in memory. If your device restricts these events, use **Alphabetical**.
+**Usage access** is optional. The default alphabetical sort needs no extra permission. For frequency sorting, tap **App Organizer → Customize → Most used → Open settings**. Select **Hunters Everything App** in Android's Usage access list, allow access and return to Hunters. You can revoke it in that same Android settings screen. Hunters counts switches into apps over the last seven days of available events. Counts stay in memory. If your device restricts these events, use **Alphabetical**.
 
 The system file picker grants access only to a picture you choose for a reference. The organizer keeps your app list, rules, backups and history on your phone. It does not send these to GitHub. The existing catalog uses the internet for app downloads and manual update checks.
 
@@ -24,9 +24,9 @@ The system file picker grants access only to a picture you choose for a referenc
 
 1. Tap **Built-in apps** at the bottom, then open **App Organizer**. The initial Hunters drawer and widget layout show launchable apps in alphabetical order.
 2. For an extra checkpoint, tap **Manage backups → Save named layout** and enter a name such as “Before work folders”. Return to the organizer.
-3. In **Settings**, choose **Hunters drawer**, **Home widget** or **Both**. These choices determine what will change. The two tabs in the organizer show the results.
+3. In **Customize**, choose **Hunters drawer**, **Home widget** or **Both**. These choices determine what will change. The two tabs in the organizer show the results.
 4. Tap **Organize all apps** to refresh the list and open a preview, or **Preview organization** to use the current scan. Neither button commits changes.
-5. Review folders, members, individual icons and **View moves**. A number such as #5 is a drawer position. Home widget positions refer to the compact widget’s pages and slots. A number in parentheses gives the order within a folder.
+5. Review folders, members, individual icons and **View moves**. A number such as #5 is a saved slot on the selected layout. Empty pages are skipped when displaying a grid, without changing locked slot numbers. A number in parentheses gives the order within a folder.
 6. Use **Edit categories & exclusions** to correct suggestions. Tap **Apply organization → Apply** only when the preview looks right. **Cancel** stops a pending change before the final database commit. Once saved, use **Undo last organization**.
 7. Tap a folder, then tap an app to launch it. You can verify Undo yourself by closing and reopening Hunters, choosing **App Organizer → Undo last organization → Undo**, and comparing the order with your starting layout.
 
@@ -50,11 +50,15 @@ If you already placed a grid, Hunters shows which layout it follows. To switch a
 
 ### Customize grouping
 
+Hunters recognizes the catalog by package name. Both Drift editions go with entertainment apps, WIMPD with finance apps, Notes with productivity apps and Hunters and App Organizer with utilities. Notes and App Organizer appear as internal shortcuts in the organizer. No separate installation is needed. Tap **Group Hunters apps** in Preview to put them together with other installed Hunters apps. Manual assignments take priority. To regroup previously organized apps, turn off **Preserve folders** and **New apps only** under **Customize**.
+
+Preview lists the number of 4 × 4 grid pages. Only one widget is needed, no matter how many pages are inside it. Folders have category colors and names. Long category names use shorter labels in the widget. Apps without a recognized category line up individually in the next available slots. Locks can leave gaps.
+
 - **Edit apps** lets you search, assign a category, create a custom folder name or keep an individual icon. A new folder needs at least two matching apps. Unknown apps stay separate.
 - **Exclude and lock in place** protects the current position. For an app inside a folder, the entire folder stays put. An excluded app remains visible in Hunters.
-- **Folder settings** lets you rename categories or lock a folder and its contents. **Preserve folders** keeps existing Hunters folders in place and allows matching additions. Turn it off to regroup or rename existing folders. Unlock anything you want to move.
+- **Folders** lets you rename categories or lock a folder and its contents. **Preserve folders** keeps existing Hunters folders in place and allows matching additions. Turn it off to regroup or rename existing folders. Unlock anything you want to move.
 - **New apps only** keeps previously processed items in place and includes additions in your next preview. Open the organizer after installing new apps. No background task runs.
-- Guesses use app names, package names and Android categories. Review them before applying. Alphabetical order puts folders first. **Most used** orders by foreground visits and uses the total for each folder.
+- Guesses use app names, package names and Android categories. Review them before applying. By default the organizer arranges folders by color, then individual icons alphabetically. Apps inside each folder are alphabetical. **Most used** sorts folders and individual apps separately by foreground visits, using the total for each folder.
 
 ## Restore a layout
 
@@ -78,7 +82,9 @@ For visual reference, take screenshots of your One UI pages, open folders, dock 
 
 ## Testing
 
-**Version 1.5.1 passed 32 of 32 automated Android tests.** These include 20 organizer tests, six Notes tests and six quick-access widget tests. Android lint reported zero errors and 13 warnings. The Notes tests verified private storage in the no-backup directory, reopening, rotation, searching, autosave and confirmed deletion. The widget tests checked both launch targets, icon sizing at four widget dimensions, refresh after an upgrade, duplicate detection and the fallback for unsupported launchers.
+**Version 1.6.0 passed 36 of 36 automated Android tests.** These include 24 organizer tests, six Notes tests and six quick-access widget tests. Android lint reported zero errors and 13 warnings. The Notes tests verified private storage in the no-backup directory, reopening, rotation, searching, autosave and confirmed deletion. The widget tests checked both launch targets, icon sizing at four widget dimensions, refresh after an upgrade, duplicate detection and the fallback for unsupported launchers.
+
+A test with 216 sample entries produced 13 color-coded folders and 47 individual icons. The four 4 × 4 grid pages had no gaps or duplicate apps. Undo restored the starting layout after reopening the database. Another test checked the installed package IDs and both private tools.
 
 The release tests use Robolectric with Android 13 and Android 15, native SQLite and Android views. The button test creates sample launchable apps and a widget host, previews a layout, applies it, closes and reopens the activity and uses the Undo button. It compares the serialized layout on both surfaces and the displayed widget labels. Both the compact widget and the 4 × 4 grid return to the saved order. Tests also cover a direct grid request, switching the layout source, grid paging, placement cancellation, manual widget instructions, app and folder shortcut targets, duplicate protection and launchers that cannot pin shortcuts. A deliberately stale widget is refreshed on reopening. The Cancel button was tested before the write started. A second organization exercises **Restore original layout**. Separate tests close and reopen the database, inject cancellations at five checkpoints, interrupt an in-progress write and check corrupted copies, stale previews, missing apps, new installs, locked positions and named restores. Two tests check that canceling a screenshot import leaves no partial picture and that a completed import preserves sample pixel data in private storage.
 

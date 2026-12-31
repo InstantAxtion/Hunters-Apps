@@ -95,7 +95,6 @@ with sync_playwright() as p:
         addWidget: key => {window.pin=key;widgetHelp(key,key==='notes'?'manual':'exists')},
         pageChanged: internal => window.onBuiltins=internal,
         builtInPage: () => !!window.onBuiltins,
-        downloadHunters: () => window.directDownload=true,
         update: id => window.updated=id,
         check: () => { window.checks++; model.checking=true; refresh(); }
     }""")
@@ -149,7 +148,9 @@ with sync_playwright() as p:
     apply = page.locator("#apply")
     search = page.get_by_label("Search apps")
     assert nav.get_by_role("button").count() == 2
-    assert check.inner_text() == "Check updates" and page.locator("header #check").is_visible()
+    assert check.inner_text() == "Check updates" and page.locator("#check-bar #check").is_visible()
+    assert page.locator("header #check, #settings, #direct").count() == 0
+    assert page.locator("#installed-version").inner_text() == "v1.2.0"
     assert page.locator("#updates").is_hidden()
     assert title.inner_text() == "App updates"
     assert page.evaluate("checks") == 0
@@ -159,12 +160,8 @@ with sync_playwright() as p:
     assert apply.is_hidden()
     page.get_by_label("Open Drift Player").first.click()
     assert page.evaluate("window.selected") == "player"
-    page.get_by_label("Settings").click()
-    assert "token" not in page.locator("dialog").inner_text().lower()
-    assert page.get_by_role("checkbox").count() == 0
-    page.get_by_role("button", name="Download latest Hunters APK").click()
-    assert page.evaluate("directDownload")
-    page.get_by_label("Close").click()
+    assert page.get_by_role("button", name="Settings").count() == 0
+    assert page.get_by_role("button", name="Download latest Hunters APK").count() == 0
     # New timestamps, cache state and hidden vault errors must leave the UI in place.
     page.get_by_label("Next featured app").click()
     search.fill("bills")
@@ -232,7 +229,7 @@ with sync_playwright() as p:
     page.evaluate("Object.assign(model,{installing:'bills',position:1,total:2}); refresh()")
     assert "Updating 1 of 2" == title.inner_text()
     assert "WIMPD" in page.locator("#update-detail").inner_text()
-    assert check.is_hidden() and apply.is_hidden()
+    assert check.is_visible() and check.is_disabled() and apply.is_hidden()
     assert page.locator("article button:enabled").count() == 0
     page.evaluate("""delete model.installing; model.apps.player={};
         model.apps.hunters={installed:'1.2.0'}; model.apps.bills={installed:'1.3.3'};
@@ -275,10 +272,17 @@ with sync_playwright() as p:
     for width in (320, 360, 390, 740, 960, 1360):
         page.set_viewport_size({"width": width, "height": 840})
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
-        assert page.evaluate("""document.querySelector('.brand').getBoundingClientRect().right
-            <= document.querySelector('#check').getBoundingClientRect().left &&
-            document.querySelector('#check').getBoundingClientRect().right
-            <= document.querySelector('#settings').getBoundingClientRect().left""")
+        for y in (0, 10000):
+            page.evaluate("y => window.scrollTo(0, y)", y)
+            bounds = check.bounding_box()
+            assert bounds["height"] >= 48
+            assert 0 <= nav.bounding_box()["y"] - bounds["y"] - bounds["height"] < 20
+            assert check.evaluate("""b => {
+                const r = b.getBoundingClientRect()
+                return b.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2))
+            }""")
+        last = page.locator("article").last.bounding_box()
+        assert last["y"] + last["height"] <= page.locator("#check-bar").bounding_box()["y"] + 1
     page.evaluate("model.apps.bills={installed:'1.3.3'}; refresh()")
     assert title.inner_text() == "1 update available"
     apply.click()
@@ -346,6 +350,18 @@ with sync_playwright() as p:
     button = touch.locator("#featured button").bounding_box()
     swipe(button["x"] + 30, button["y"] + 18, 160)
     assert heading.inner_text() == "WIMPD" and touch.evaluate("tapped") == ["timer"]
+    touch.evaluate("scrollTo(0, document.body.scrollHeight)")
+    assert touch.evaluate("scrollY > 0")
+    before = touch.locator("#check").bounding_box()
+    touch.evaluate("() => { Hunters.check = () => {model.checking=true;refresh()} }")
+    touch.locator("#check").tap()
+    assert touch.locator("#check").inner_text() == "Checking…"
+    touch.evaluate("model.checking=false;model.checked=Date.now();refresh()")
+    assert touch.locator("#check").bounding_box() == before
+    touch.locator("#builtins-page").tap()
+    assert touch.locator("#check-bar").is_hidden()
+    touch.locator("#apps-page").tap()
+    assert touch.locator("#check").bounding_box() == before
     touch.close()
     print("Touch navigation, wraparound, cancelled swipes, button taps and vertical scrolling passed.")
     assert not errors, errors

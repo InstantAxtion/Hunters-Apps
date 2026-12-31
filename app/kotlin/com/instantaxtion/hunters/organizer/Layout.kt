@@ -1,10 +1,13 @@
 package com.instantaxtion.hunters.organizer
 
+import com.instantaxtion.hunters.App
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
-data class LaunchApp(val id: String, val label: String, val category: String, val launches: Int = 0)
+data class LaunchApp(val id: String, val label: String, val category: String, val launches: Int = 0) {
+    val isHunters = App.forPackage(id.substringBefore('/')) != null
+}
 
 enum class Surface(val title: String) {
     BOTH("Both"), HOME("Home widget"), DRAWER("Hunters drawer")
@@ -18,14 +21,19 @@ data class Rules(
     val lockedApps: Set<String> = emptySet(),
     val lockedFolders: Set<String> = emptySet(),
     val assigned: Map<String, String> = emptyMap(),
-    val names: Map<String, String> = emptyMap()
+    val names: Map<String, String> = emptyMap(),
+    val groupHunters: Boolean = false
 ) {
     // An explicit empty assignment means keep this app as a single icon.
-    fun category(a: LaunchApp) = assigned[a.id] ?: names[a.category] ?: a.category
+    fun automatic(a: LaunchApp): String {
+        val category = if (groupHunters && a.isHunters) Groups.HUNTERS else a.category
+        return if (category.isBlank()) "" else names[category] ?: category
+    }
+    fun category(a: LaunchApp) = assigned[a.id] ?: automatic(a)
     fun locked(tile: Tile) = tile.name in lockedFolders || tile.ids.any { it in lockedApps }
 
     fun encode() = JSONObject().put("surface", surface.name).put("frequent", frequent)
-        .put("preserve", preserve).put("newOnly", newOnly)
+        .put("groupHunters", groupHunters).put("preserve", preserve).put("newOnly", newOnly)
         .put("apps", JSONArray(lockedApps)).put("folders", JSONArray(lockedFolders))
         .put("assigned", JSONObject(assigned)).put("names", JSONObject(names)).toString()
 
@@ -38,7 +46,7 @@ data class Rules(
             return Rules(Surface.valueOf(j.getString("surface")), j.getBoolean("frequent"),
                 j.getBoolean("preserve"), j.getBoolean("newOnly"),
                 j.getJSONArray("apps").strings().toSet(), j.getJSONArray("folders").strings().toSet(),
-                map("assigned"), map("names"))
+                map("assigned"), map("names"), j.optBoolean("groupHunters", false))
         }
     }
 }
@@ -61,6 +69,10 @@ data class Board(val slots: List<Tile?>, val processed: Set<String> = emptySet()
         val folders = slots.mapNotNull { it?.name?.lowercase(Locale.ROOT) }
         require(folders.distinct().size == folders.size) { "Duplicate folder name" }
     }
+
+    // Skip blank pages left by a distant locked tile without rewriting saved slot numbers.
+    fun pages(capacity: Int) = slots.chunked(capacity).filter { row -> row.any { it != null } }
+        .ifEmpty { listOf(emptyList()) }
 
     fun append(apps: List<LaunchApp>): Board {
         val known = ids.toHashSet()
@@ -153,9 +165,9 @@ object Planner {
                     } else fixed[index] = folder.copy(ids = folder.ids + sorted)
                 } else free.add(Tile(if (members.size > 1) display.getValue(key) else null, sorted))
             }
-            val ordered = free.sortedWith(compareByDescending<Tile> {
+            val ordered = free.sortedWith(compareBy<Tile> { it.name == null }.thenByDescending {
                 if (rules.frequent) it.ids.sumOf { id -> available.getValue(id).launches.toLong() } else 0L
-            }.thenBy { it.name == null }.thenBy {
+            }.thenBy { FolderColors.order(it.name) }.thenBy {
                 (it.name ?: available.getValue(it.ids.first()).label).lowercase(Locale.ROOT)
             }.thenBy { it.ids.first() })
             var cursor = 0

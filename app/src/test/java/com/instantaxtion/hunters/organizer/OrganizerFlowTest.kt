@@ -272,7 +272,7 @@ class OrganizerFlowTest {
         click(b.shell, "Restore original layout")
         confirm("Restore")
         assertEquals(start, b.layout)
-        click(b.shell, "Settings")
+        click(b.shell, "Customize")
         capture(b.shell, "settings")
         second.pause().stop().destroy()
     }

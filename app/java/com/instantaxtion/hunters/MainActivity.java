@@ -108,14 +108,6 @@ public final class MainActivity extends Activity {
                     startActivity(new Intent(MainActivity.this, com.instantaxtion.hunters.organizer.OrganizerActivity.class));
             });
         }
-        @JavascriptInterface public void downloadHunters() {
-            runOnUiThread(() -> {
-                String url = "https://github.com/InstantAxtion/Hunters-Apps/raw/refs/heads/main/"
-                        + App.HUNTERS.path + "?download=" + System.currentTimeMillis();
-                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
-                catch (RuntimeException e) { message("Couldn’t open a browser for the download."); }
-            });
-        }
         @JavascriptInterface public void check() { library.io.execute(library::checkForUpdates); }
     }
 

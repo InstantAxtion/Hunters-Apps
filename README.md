@@ -26,6 +26,8 @@ Open **Built-in apps → Notes → + New note**. Titles are optional. Text saves
 
 In **Built-in apps**, open **App Organizer**. Preview the folders and tap **Apply & add to home screen**. Place a 4 × 4 grid with up to 16 apps and folders per page, or tap a single item to request its own shortcut. Android asks you to confirm placement. For an existing layout, tap **Add to home screen**.
 
+Hunters sorts folders by color and lines up individual icons after them. Unrecognized apps stay loose. Turn on **Group Hunters apps** in Preview to keep Hunters, Notes, App Organizer and supported installed apps in one folder. Leave it off to file each by purpose. The 4 × 4 grid uses a single widget, with arrows for additional pages.
+
 **Undo last organization** restores the preceding Hunters layout and the contents of the linked widgets. Remove added widgets and pinned shortcuts manually by long-pressing them on the home screen. **Manage backups** keeps the first layout and your named copies.
 
 Samsung One UI has no supported interface that lets Hunters verify restoration of its native pages, folders, dock and widgets. Hunters leaves them untouched. No Accessibility service, root access or launcher change is needed.
@@ -49,7 +51,7 @@ Swipe left or right on the featured banner to switch apps, or tap its arrows. Th
 
 ## Manual updates
 
-Tap **Check updates** beside Settings on the **Apps** page. Hunters checks public releases for itself and the supported apps, up to three repositories at a time. Checks are manual and require no GitHub account. On earlier releases, tap **Check now** on the home screen or the old Updates tab.
+Open **Apps** and tap **Check updates** just above the bottom tabs. The button stays visible as you scroll. The header shows your installed Hunters version. Hunters checks public releases for itself and the supported apps, up to three repositories at a time. Checks are manual and require no GitHub account. On earlier releases, tap **Check now** on the home screen or the old Updates tab.
 
 - [When updates are available](docs/updates.png), the banner names the apps. Each affected row moves to the top and shows the installed and new versions. Tap **Update app** on that row to install just that update.
 - With multiple updates, tap **Update all apps** to install them one at a time. Confirm each Android prompt. Cancel to stop the queue. Hunters updates itself last and skips uninstalled apps.
@@ -59,7 +61,7 @@ Installed apps follow the updates, with other downloads last. Name and size sort
 
 Hunters compares the installed Android version code with verified APKs on the device. The bundled releases are Drift Player 2.17 and WIMPD 1.3.4. An older installation can show an update immediately, even offline. A manual check revalidates tagged downloads, verifies changed APKs and shows the results together. Hunters cancels its old scheduled job on upgrade.
 
-Hunters also checks a small public file, `downloads/latest.json`, for a higher release code in case GitHub returns an older list. A newer build must match the declared SHA-256, package and installed signing key. If Hunters still misses a release, **Settings → Download latest Hunters APK** opens the public APK in your browser. Install it over your existing copy.
+Hunters also checks a small public file, `downloads/latest.json`, for a higher release code in case GitHub returns an older list. A newer build must match the declared SHA-256, package and installed signing key. If a new release has just been published, GitHub may briefly serve an older copy. Check again in a few minutes.
 
 If GitHub denies or limits API requests, version 1.0.8 and newer stop using the API for that check and try the public stable APK paths for Hunters, Drift Player and WIMPD. Android package and signing checks still apply. Account Security always requires verified release metadata. If an earlier version cannot check for updates, use the Android download link above to install the new version over it.
 

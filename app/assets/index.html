@@ -16,10 +16,7 @@
       <i id="brand-mark"></i>
       <span>Hunters <small>Everything App</small></span>
     </button>
-    <div class="tools">
-      <div id="header-check" hidden><small id="last-check" role="status" hidden></small></div>
-      <button id="settings" aria-label="Settings" title="Settings"><i data-icon="gear"></i></button>
-    </div>
+    <small id="installed-version" hidden></small>
   </div></header>
   <main class="wrap">
     <div id="downloads">
@@ -30,7 +27,7 @@
         </div>
         <div class="update-buttons">
           <button class="primary" id="apply" hidden><i data-icon="download"></i><span></span></button>
-          <button class="secondary" id="check"><i data-icon="refresh"></i><span>Check now</span></button>
+          <button class="secondary" id="get-hunters" data-app="hunters" aria-label="Download Hunters Everything App" hidden><i data-icon="download"></i>Download</button>
         </div>
       </section>
       <section id="hero" aria-label="Featured apps">
@@ -78,11 +75,22 @@
       </div>
     </section>
   </main>
-  <nav id="pages" aria-label="Main navigation" hidden>
-    <button id="apps-page" aria-controls="downloads" aria-current="page"><i data-icon="apps"></i>Apps</button>
-    <button id="builtins-page" aria-controls="builtins"><i data-icon="layers"></i>Built-in apps</button>
-  </nav>
+  <footer hidden>
+    <div id="message" role="status" hidden></div>
+    <div id="check-bar">
+      <div class="wrap">
+        <div id="last-check" role="status" aria-atomic="true">
+          <strong id="check-status"></strong>
+          <small id="check-time"></small>
+        </div>
+        <button class="primary" id="check"><i data-icon="refresh"></i><span>Check updates</span></button>
+      </div>
+    </div>
+    <nav id="pages" aria-label="Main navigation" hidden>
+      <button id="apps-page" aria-controls="downloads" aria-current="page"><i data-icon="apps"></i>Apps</button>
+      <button id="builtins-page" aria-controls="builtins"><i data-icon="layers"></i>Built-in apps</button>
+    </nav>
+  </footer>
   <dialog aria-labelledby="dialog-title"></dialog>
-  <div id="message" role="status" hidden></div>
 </body>
 </html>

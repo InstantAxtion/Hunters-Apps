@@ -137,4 +137,55 @@ class HistoryTest {
         assertEquals(rules, Rules.decode(rules.encode()))
         assertEquals(result, Layout.decode(result.encode()))
     }
+
+    @Test fun compactRowsLeaveUnknownAppsLooseAndUndoEveryEntry() {
+        val unknown = (1..47).map {
+            LaunchApp("local.$it/.Launch", "Zeta " + it.toString().padStart(2, '0'), "")
+        }
+        val known = Groups.choices.dropLast(1).flatMapIndexed { i, name ->
+            (0..12).map { LaunchApp("sample.$i.$it/.Launch", "App $i $it", name) }
+        }
+        val all = known + unknown.reversed()
+        val base = Layout().append(all)
+        val organized = Planner.arrange(base, all, Rules())
+        val tiles = organized.home.slots.map { checkNotNull(it) }
+        val folders = tiles.takeWhile { it.name != null }
+        assertEquals(13, folders.size)
+        assertEquals(13, folders.map { FolderColors.color(it.name!!) }.distinct().size)
+        val colors = folders.map { FolderColors.order(it.name) }
+        assertEquals(colors.sorted(), colors)
+        assertEquals(unknown.map { it.id }, tiles.drop(13).map { assertNull(it.name); it.ids.single() })
+        assertEquals(listOf(16, 16, 16, 12), organized.home.pages(16).map { it.size })
+        assertEquals(organized.home, organized.drawer)
+        db.apply(all, base, organized)
+        reopen()
+        restore(db.state(all).previous!!, all)
+        assertEquals(base.encode(), db.current(all).encode())
+        val last = Layout().append(known).home.ids.last()
+        val sparse = Planner.arrange(Layout().append(known), known, Rules(lockedApps = setOf(last)))
+        assertEquals(Layout().append(known).home.positions()[last], sparse.home.positions()[last])
+        assertTrue(sparse.home.pages(16).all { row -> row.any { it != null } })
+        assertTrue(sparse.home.pages(16).size <= 2)
+    }
+
+    @Test fun catalogRecognitionUsesPackagesAndHonorsOverrides() {
+        val info = android.content.pm.ApplicationInfo()
+        val targets = mapOf("app.drift.player" to "Entertainment", "app.drift.player.solo" to "Entertainment",
+            "com.instantaxtion.hunters" to "Utilities", "com.instantaxtion.wimpd" to "Finance & Banking")
+        val detected = targets.map { (pkg, category) ->
+            val guess = Groups.guess(pkg, "Renamed", info)
+            assertEquals(category, guess)
+            LaunchApp("$pkg/.Main", pkg, guess)
+        }
+        assertEquals("", Groups.guess("local.xyz", "Zeta", info))
+        val custom = Rules(groupHunters = true, assigned = mapOf(detected.last().id to ""))
+        val result = Planner.arrange(Layout().append(detected), detected, Rules.decode(custom.encode()))
+        assertEquals(Groups.HUNTERS, result.home.slots.first()?.name)
+        assertEquals(3, result.home.slots.first()?.ids?.size)
+        assertNull(result.home.slots.last()?.name)
+        assertEquals(detected.last().id, result.home.slots.last()?.ids?.single())
+        val tools = Inventory.scan(context).filter { Inventory.builtIn(Inventory.intent(it.id).component!!) != null }
+        assertEquals(setOf("Notes", "App Organizer"), tools.map { it.label }.toSet())
+        assertTrue(Inventory.keys(context).containsAll(tools.map { it.id }))
+    }
 }

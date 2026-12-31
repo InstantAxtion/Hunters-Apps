@@ -24,9 +24,9 @@ internal fun OrganizerActivity.render(screen: Screen, keepScroll: Boolean = fals
         Screen.MAIN -> "App organizer"
         Screen.PREVIEW -> "Preview"
         Screen.BACKUPS -> "Backups"
-        Screen.RULES -> "Settings"
+        Screen.RULES -> "Customize"
         Screen.EDIT -> "Edit apps"
-        Screen.FOLDERS -> "Folder settings"
+        Screen.FOLDERS -> "Folders"
         Screen.FOLDER -> showFolder ?: "Folder"
     }
     shell.row {
@@ -39,7 +39,7 @@ internal fun OrganizerActivity.render(screen: Screen, keepScroll: Boolean = fals
         place(back, dp(42), dp(48))
         place(label(title, 22, TEXT, true).apply { limit() }, 0, WRAP, 1f)
         if (screen == Screen.MAIN || screen == Screen.PREVIEW) {
-            val prefs = label("Settings", 14, LILAC, true).apply {
+            val prefs = label("Customize", 14, LILAC, true).apply {
                 pad(10, 14)
                 tap { render(Screen.RULES) }
             }
@@ -128,8 +128,8 @@ private fun OrganizerActivity.dashboard() {
 }
 
 private fun OrganizerActivity.tiles(tiles: List<Tile?>, paged: Boolean) {
-    val columns = if (paged) 4 else (resources.displayMetrics.widthPixels / dp(100)).coerceIn(3, 6)
-    tiles.chunked(columns).forEachIndexed { n, line ->
+    val columns = if (paged) 4 else (resources.displayMetrics.widthPixels / dp(88)).coerceIn(3, 6)
+    tiles.chunked(columns).filter { row -> row.any { it != null } }.forEachIndexed { n, line ->
         if (paged) body.line("PAGE ${n + 1}", 11, LILAC, true, 18).letterSpacing = .1f
         body.row(8) {
             gravity = Gravity.TOP
@@ -163,8 +163,8 @@ private fun OrganizerActivity.folder() {
     tiles(tile.ids.map { Tile(null, listOf(it)) }, false)
 }
 
-private fun placeText(place: Place, surface: Surface): String {
-    val position = if (surface == Surface.HOME) "p${place.slot / 4 + 1} · ${place.slot % 4 + 1}" else "#${place.slot + 1}"
+private fun placeText(place: Place): String {
+    val position = "#${place.slot + 1}"
     return if (place.folder == null) position else "$position ${place.folder} (${place.order + 1})"
 }
 
@@ -175,8 +175,8 @@ private fun OrganizerActivity.proposal() {
     val changes = targets.associateWith { target ->
         val old = layout.board(target).positions()
         proposed.board(target).positions().filter { (id, place) -> old[id] != place }
-            .map { (id, place) -> apps.getValue(id).label + "    " + placeText(old.getValue(id), target) +
-                " → " + placeText(place, target) }
+            .map { (id, place) -> apps.getValue(id).label + "    " + placeText(old.getValue(id)) +
+                " → " + placeText(place) }
     }
     val total = targets.flatMap { target ->
         val old = layout.board(target).positions()
@@ -186,12 +186,24 @@ private fun OrganizerActivity.proposal() {
     body.box(6, "#23223A") {
         line(if (total == 1) "1 app will move" else if (changed) "$total apps will move" else "No moves needed", 23, TEXT, true)
         line(targets.joinToString("  ·  ") { it.title } + if (rules.newOnly) "  ·  New apps" else "", 14, LILAC, top = 5)
-        line("One UI folders, pages, dock and widgets cannot be backed up or moved here. Review before applying.", 14, MUTED, top = 10)
+        line("Pages stay inside one Hunters widget. One UI icons, folders, dock and widgets stay in place.", 14, MUTED, top = 10)
+        val hunters = data.apps.filter { it.isHunters }
+        if (hunters.size > 1) {
+            toggle("Group Hunters apps", "Use one folder instead of grouping by purpose. Locked and preserved folders stay put.", rules.groupHunters) {
+                updateRules(rules.copy(groupHunters = it))
+                render(Screen.PREVIEW, true)
+            }
+        }
         action("Edit categories & exclusions") { editingFrom = Screen.PREVIEW; render(Screen.EDIT) }
     }
     for (target in targets) {
         val board = proposed.board(target)
         body.line(target.title, 21, TEXT, true, 22)
+        val pages = board.pages(16).size
+        val count = board.slots.count { it?.name != null }
+        val singles = board.slots.count { it != null && it.name == null }
+        val grid = if (pages == 1) "1 grid page" else "$pages grid pages"
+        body.line("$grid  ·  $count folders  ·  $singles individual apps", 14, BLUE, top = 4)
         val list = changes.getValue(target)
         if (list.isNotEmpty()) {
             body.action("View ${list.size} moves", top = 9) {
@@ -294,7 +306,7 @@ private fun OrganizerActivity.preferences() {
             editingFrom = Screen.RULES
             render(Screen.EDIT)
         }
-        option("Folder settings", "Rename categories and lock existing folders.") { render(Screen.FOLDERS) }
+        option("Folders", "Rename categories and lock existing folders.") { render(Screen.FOLDERS) }
     }
     body.action("Preview organization", true, 16) { scan(Screen.PREVIEW) }
     body.box {
@@ -372,7 +384,8 @@ private fun OrganizerActivity.editApps() {
                     pad(12, 0)
                     line(app.label, 15, TEXT, true)
                     val locked = app.id in rules.lockedApps
-                    line(if (locked) "Excluded · locked" else rules.category(app).ifEmpty { "Individual app" },
+                    val category = rules.category(app).ifEmpty { "Individual app" }
+                    line(if (locked) "Excluded · locked" else if (app.isHunters) "Hunters · $category" else category,
                         13, if (locked) PEACH else LILAC, top = 3)
                 }
                 place(words, 0, WRAP, 1f)
@@ -398,7 +411,7 @@ private fun OrganizerActivity.assign(app: LaunchApp) {
         rules.assigned.values.filter { it.isNotEmpty() } +
         (layout.home.slots + layout.drawer.slots).mapNotNull { it?.name }).distinct()
     val options = listOf(if (locked) "Unlock and include" else "Exclude and lock in place",
-        "Automatic · " + app.category.ifBlank { "Individual app" }, "Keep as individual app", "New folder…") + targets
+        "Automatic · " + rules.automatic(app).ifBlank { "Individual app" }, "Keep as individual app", "New folder…") + targets
     fun apply(value: String?) {
         updateRules(rules.copy(lockedApps = rules.lockedApps - id,
             assigned = if (value == null) rules.assigned - id else rules.assigned + (id to value)))

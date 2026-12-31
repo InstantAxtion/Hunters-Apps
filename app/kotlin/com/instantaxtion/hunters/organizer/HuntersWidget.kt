@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Paint
 import android.graphics.Rect
 import android.net.Uri
@@ -20,9 +22,6 @@ import com.instantaxtion.hunters.R
 /** Shared by the widget and the native drawer. Pixel data is only cached in RAM. */
 object Art {
     private val cache = LruCache<String, Bitmap>(160)
-    private val colors = intArrayOf(0xff6b57b1.toInt(), 0xff326689.toInt(), 0xff983f61.toInt(),
-        0xff356968.toInt(), 0xff995939.toInt(), 0xff504f9f.toInt())
-    fun color(name: String) = colors[Math.floorMod(name.hashCode(), colors.size)]
     fun clear() = cache.evictAll()
     fun image(c: Context, tile: Tile): Bitmap {
         val key = tile.name?.let { it + "|" + tile.ids.take(4).joinToString() } ?: tile.ids.first()
@@ -31,13 +30,17 @@ object Art {
         val surface = Canvas(result)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         if (tile.name == null) {
-            val icon = runCatching { c.packageManager.getActivityIcon(ComponentName.unflattenFromString(key)!!) }
+            val component = requireNotNull(ComponentName.unflattenFromString(key))
+            val tool = Inventory.builtIn(component)
+            val icon = runCatching { tool?.let { c.getDrawable(it.image) } ?: c.packageManager.getActivityIcon(component) }
                 .getOrElse { c.packageManager.defaultActivityIcon }
             icon.setBounds(0, 0, 112, 112)
             icon.draw(surface)
         } else {
-            paint.color = color(tile.name)
+            val color = FolderColors.color(tile.name)
+            paint.shader = LinearGradient(0f, 0f, 55f, 112f, color, 0xff000000.toInt() or ((color ushr 1) and 0x7f7f7f), Shader.TileMode.CLAMP)
             surface.drawRoundRect(0f, 0f, 112f, 112f, 28f, 28f, paint)
+            paint.shader = null
             tile.ids.take(4).forEachIndexed { i, id ->
                 val x = 10 + i % 2 * 48
                 val y = 10 + i / 2 * 48
@@ -108,7 +111,8 @@ open class HuntersWidget : AppWidgetProvider() {
             val board = layout.board(source)
             val labels = apps.associate { it.id to it.label }
             val perPage = if (grid) 16 else 4
-            val pages = ((board.slots.size + perPage - 1) / perPage).coerceAtLeast(1)
+            val content = board.pages(perPage)
+            val pages = content.size
             for (id in ids(c, grid)) {
                 if (changed >= 0 && id != changed) continue
                 val options = manager.getAppWidgetOptions(id)
@@ -132,12 +136,13 @@ open class HuntersWidget : AppWidgetProvider() {
                 for (line in 0 until perPage / 4) {
                     val row = if (grid) RemoteViews(c.packageName, R.layout.grid_row) else views
                     for (column in 0..3) {
-                        val tile = board.slots.getOrNull(page * perPage + line * 4 + column)
+                        val tile = content[page].getOrNull(line * 4 + column)
                         val cell = RemoteViews(c.packageName, if (grid) R.layout.grid_cell else R.layout.widget_shortcut)
                         if (tile == null) cell.setViewVisibility(R.id.shortcut, View.INVISIBLE)
                         else {
                             val label = tile.name ?: labels.getValue(tile.ids.single())
-                            cell.setTextViewText(R.id.shortcut_label, label)
+                            cell.setTextViewText(R.id.shortcut_label, tile.name?.let(FolderColors::shortName) ?: label)
+                            cell.setContentDescription(R.id.shortcut, label)
                             cell.setImageViewBitmap(R.id.shortcut_icon, Art.image(c, tile))
                             val intent = HomePins.intent(c, source, tile)
                             cell.setOnClickPendingIntent(R.id.shortcut, PendingIntent.getActivity(c, id, intent, FLAGS))

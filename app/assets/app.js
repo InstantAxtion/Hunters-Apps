@@ -27,7 +27,7 @@ const catalog = {
     name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.5.1', summary: 'Browse, install and update your apps in one place.' }
+  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.6.0', summary: 'Browse, install and update your apps in one place.' }
 };
 const phone = window.Hunters;
 const dialog = $('dialog');
@@ -140,11 +140,7 @@ function drawUpdates() {
   const one = count === 1;
   const banner = $('#updates');
   banner.classList.toggle('available', count > 0);
-  const quiet = !!phone && !busy && !incomplete && !count;
-  banner.hidden = quiet;
-  const recent = $('#last-check');
-  recent.hidden = !quiet || !state.checked;
-  if (!recent.hidden) setText(recent, 'Up to date · ' + checkedTime().replace(/^Checked /, ''));
+  banner.hidden = !!phone && !busy && !incomplete && !count;
   hero.hidden = count > 0;
   if (hero.hidden) resetDrag();
   let title = 'App updates', detail = checkedTime();
@@ -171,14 +167,11 @@ function drawUpdates() {
     setText(apply.querySelector('span'), one ? 'Update app' : 'Update all apps');
     apply.setAttribute('aria-label', one ? 'Update ' + app(updates[0]).name : 'Update all apps');
   }
-  check.hidden = busy;
+  setText($('#check-status'), title);
+  setText($('#check-time'), busy || incomplete && !count ? detail : checkedTime());
   check.disabled = !!state.checking || busy;
   check.setAttribute('aria-busy', String(!!state.checking));
-  setText(check.querySelector('span'), !phone ? 'Download' : state.checking ? 'Checking…' : 'Check updates');
-  if (!phone) {
-    check.dataset.app = 'hunters';
-    check.setAttribute('aria-label','Download Hunters Everything App');
-  }
+  setText(check.querySelector('span'), state.checking ? 'Checking…' : 'Check updates');
   apply.disabled = !!state.checking || busy;
   for (const button of document.querySelectorAll('article [data-app], #featured [data-app]')) {
     button.disabled = !!state.checking || busy;
@@ -192,10 +185,6 @@ function render() {
 function showDialog(title, body) {
   dialog.innerHTML = `<div class="line"><h2 id="dialog-title">${title}</h2><button class="close" aria-label="Close">${icon('close')}</button></div>${body}`;
   if (!dialog.open) dialog.showModal();
-}
-function settings() {
-  showDialog('Settings', `<div class="row"><h3>Hunters Everything App</h3>${meta(app('hunters'))}</div>
-    ${phone ? '<p>Tap Check updates on the Apps page to check Hunters and your apps. Update all apps installs one at a time, with Hunters last. Confirm each prompt in Android. Cancel to stop.</p><button class="primary" id="direct">Download latest Hunters APK</button><p>Opens the official download in your browser.</p>' : action('hunters',true)}`);
 }
 function showMessage(t) {
   clearTimeout(messageTimer);
@@ -240,7 +229,7 @@ function showPage(internal) {
   document.activeElement?.blur();
   resetDrag();
   builtins.hidden = !internal;
-  $('#header-check').hidden = internal;
+  $('#check-bar').hidden = internal;
   downloads.hidden = internal;
   $(internal ? '#apps-page' : '#builtins-page').removeAttribute('aria-current');
   $(internal ? '#builtins-page' : '#apps-page').setAttribute('aria-current', 'page');
@@ -256,9 +245,13 @@ function widgetHelp(key, result) {
   }
 }
 if (phone) {
-  const header = $('#header-check');
-  header.prepend(check);
-  header.hidden = false;
+  document.body.classList.add('with-pages');
+  $('footer').hidden = false;
+  const version = $('#installed-version');
+  version.textContent = 'v' + (app('hunters').installed || catalog.hunters.version);
+  version.hidden = false;
+} else {
+  $('#get-hunters').hidden = false;
 }
 if (phone?.organizer && phone?.notes) {
   for (const b of document.querySelectorAll('[data-widget]')) {
@@ -267,14 +260,12 @@ if (phone?.organizer && phone?.notes) {
     b.onclick = () => phone.addWidget ? phone.addWidget(key) : widgetHelp(key, 'manual');
   }
   pages.hidden = false;
-  document.body.classList.add('with-pages');
   $('#apps-page').onclick = () => showPage(false);
   $('#builtins-page').onclick = () => showPage(true);
   $('#organize').onclick = () => phone.organizer();
   $('#notes').onclick = () => phone.notes();
   if (phone.builtInPage?.()) showPage(true);
 }
-if (!phone) $('#check i').dataset.icon = 'download';
 $('#brand-mark').innerHTML = artwork('hunters', 'brand');
 document.querySelectorAll('[data-icon]').forEach(i => i.innerHTML = icon(i.dataset.icon));
 search.oninput = drawCards;
@@ -346,8 +337,6 @@ document.addEventListener('click', e => {
   if (!b) return;
   if (b.id === 'home') { showPage(false); window.scrollTo(0,0); }
   if (b.id === 'clear') { search.value=''; drawCards(); search.focus(); }
-  if (b.id === 'settings') settings();
-  if (b.id === 'direct' && phone) { phone.downloadHunters(); return; }
   if (b.classList.contains('close')) dialog.close();
   if (b.hasAttribute('data-waiting')) {
     const item = app(b.dataset.waiting);

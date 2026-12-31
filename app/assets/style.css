@@ -7,7 +7,7 @@
 body,h1,h2,h3,p{margin:0}
 button,input,select{font:inherit;color:inherit;border:none;background:none;padding:0}
 button,select{cursor:pointer;touch-action:manipulation}
-button,.tools,.bar,.brand,.section-head,.search,.filters,.sort,.eyebrow,.pager,.title,.actions,.row,.meta,.line,h2,i{display:flex;align-items:center}
+button,.bar,.brand,.section-head,.search,.filters,.sort,.eyebrow,.pager,.title,.actions,.row,.meta,.line,h2,i{display:flex;align-items:center}
 button{justify-content:center;gap:9px;font-weight:650;transition:background .18s,color .18s,transform .18s}
 button:not(#check):active{transform:scale(.97)}
 button:disabled{cursor:default}
@@ -20,17 +20,14 @@ header{background:var(--bg)}
 .bar{height:80px;position:relative}
 .brand{font-weight:740;font-size:25px;letter-spacing:-.95px;gap:11px}
 .brand .art{width:49px;height:49px}
-.tools button:hover,.sort.active{color:var(--accent)}
-.tools{gap:10px;color:#d1d8e5}
-.tools button,.sort,.close{height:42px;width:42px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
-.tools button{border:none;background:transparent}
-.tools .icon{width:23px;height:23px}
+.sort.active{color:var(--accent)}
+.sort,.close{height:42px;width:42px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
 main{padding:12px 0 64px}
 #updates{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#1f1e32;border:1px solid #35344d;border-radius:18px;padding:16px 21px;margin-bottom:18px}
 .update-buttons{display:flex;gap:12px;flex:none}
 .update-buttons button{min-height:44px;border-radius:28px}
-#check{-webkit-tap-highlight-color:transparent;width:139px;gap:7px;color:#d6ccff}
-#check .icon,#apply .icon{width:18px;height:18px}
+#get-hunters{width:139px;gap:7px;color:#d6ccff}
+#get-hunters .icon,#check .icon,#apply .icon{width:18px;height:18px}
 #check[aria-busy=true] .icon{animation:spin 1.25s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#check[aria-busy=true] .icon{animation:none}}
@@ -102,17 +99,13 @@ article p{margin:19px 0 22px;flex:1;text-wrap:pretty}
 .secondary{background:var(--tint);color:var(--accent);border-radius:25px}
 .secondary .icon,.waiting .icon{width:17px;height:17px}
 .waiting{color:#b9bac9;background:#232b38}
-dialog .row{gap:16px;border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
 dialog p{margin:8px 0}
-dialog h3{font-size:18px}
 dialog{margin:auto;width:min(92%,465px);color:inherit;padding:25px;box-shadow:0 18px 80px #0006}
 dialog::backdrop{background:#02060bcc;backdrop-filter:blur(5px)}
 dialog h2{font-size:24px}
-dialog small{color:var(--muted)}
-dialog .primary{margin-top:18px;width:100%}
 .empty{grid-column:1/-1;text-align:center;padding:50px 0}
 .empty button{margin:20px auto}
-#message{background:#293747;box-shadow:0 3px 30px #0008;padding:14px 24px;position:fixed;bottom:30px;left:50%;transform:translateX(-50%);border-radius:16px;text-align:center;width:max-content;max-width:90%}
+#message{background:#293747;box-shadow:0 3px 30px #0008;padding:14px 24px;position:absolute;bottom:calc(100% + 12px);font-size:14px;pointer-events:none;left:50%;transform:translateX(-50%);border-radius:16px;text-align:center;width:max-content;max-width:90%}
 @media(max-width:1100px){
  .wrap{width:92%}
  #cards{gap:13px}
@@ -143,7 +136,7 @@ dialog .primary{margin-top:18px;width:100%}
  #updates{border-radius:16px;padding:13px 14px;margin-bottom:14px;gap:8px}
  #update-title{font-size:16px}
  #update-detail{font-size:12px;line-height:1.4}
- #check{font-size:13px;width:120px;padding:0 8px}
+ #get-hunters{font-size:13px;width:120px;padding:0 8px}
  .update-buttons{gap:8px}
  .update-buttons button{min-height:41px}
  #updates.available{padding:24px 18px 19px;min-height:205px;justify-content:flex-end;gap:19px}
@@ -156,9 +149,7 @@ dialog .primary{margin-top:18px;width:100%}
  article.upgrade .facts small:before{width:5px;height:5px;vertical-align:1px;margin-right:4px}
  .brand{font-size:22px;gap:10px}
  .brand .art{width:41px;height:41px}
- .tools button,.sort,.close{width:38px;height:38px;border-radius:11px}
- .tools{gap:8px}
- .tools .icon{width:22px}
+ .sort,.close{width:38px;height:38px;border-radius:11px}
  main{padding:2px 0 32px}
  #hero,#hero:after{border-radius:21px}
  .landscape{background-position:76% 0;background-size:auto 72%}
@@ -196,13 +187,12 @@ dialog .primary{margin-top:18px;width:100%}
  .facts{margin-top:4px}
  #featured-platforms{padding-left:9px;margin-left:3px}
  dialog p{font-size:14px}
- #message{bottom:28px;font-size:14px}
 }
 @media(max-width:380px){
  #count,.actions .icon,#apply .icon{display:none}
  #updates.available{padding:20px 13px 16px}
  #apply{padding:0 12px;font-size:13px}
- #check{width:114px;gap:5px}
+ #get-hunters{width:114px;gap:5px}
  .art{width:42px;height:42px}
  .title{gap:8px}
  .feature{padding-left:15px;padding-right:15px}
@@ -214,10 +204,25 @@ dialog .primary{margin-top:18px;width:100%}
 .brand small{display:block;margin-top:3px;letter-spacing:0;font-weight:520;font-size:13px;color:var(--accent)}
 @media(max-width:700px){.brand small{font-size:12px}}
 
-/* On Android each page scrolls independently above the permanent navigation. */
-.with-pages main{padding-bottom:108px}
-.with-pages #message{bottom:94px}
-#pages{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#191929;border-top:1px solid #343247;display:flex;justify-content:center;padding:7px 0 9px}
+/* Keep the footer in normal flow so the last app scrolls fully above it. */
+.with-pages{min-height:100vh;display:flex;flex-direction:column}
+.with-pages main{flex:1;margin-block:0;padding-bottom:20px}
+.with-pages main :is(input,button,select){scroll-margin-bottom:150px}
+#installed-version{font-size:14px;font-weight:550;color:var(--muted)}
+footer{position:sticky;bottom:0;z-index:5;background:#191929}
+#check-bar{background:#1b1b2a;border-top:1px solid #353348}
+#check-bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:650px;padding:10px 0}
+#last-check{min-width:0;line-height:1.3;overflow-wrap:anywhere}
+#check-status{display:block;font-size:15px;letter-spacing:-.2px}
+#check-time{display:block;margin-top:3px;font-size:12px;color:#c2bdd7}
+#check{-webkit-tap-highlight-color:transparent;min-height:48px;min-width:160px;gap:8px;border-radius:25px;color:#211736;background:#c7b4ff}
+#check:disabled:not([aria-busy=true]){opacity:.6}
+@media(max-width:370px){
+ #check{min-width:138px;gap:6px;padding:0 10px;font-size:13px}
+ #check-status{font-size:14px}
+ #check-bar .wrap{gap:8px}
+}
+#pages{border-top:1px solid #343247;display:flex;justify-content:center;padding:7px 0 9px}
 #pages button{width:min(50%,250px);min-height:56px;flex-direction:column;gap:3px;color:#bdbdd0;font-size:13px;font-weight:570}
 #pages i{height:31px;width:66px;justify-content:center;border-radius:18px}
 #pages .icon{width:22px;height:22px}
@@ -252,20 +257,3 @@ dialog .primary{margin-top:18px;width:100%}
 }
 @media(max-width:359px){.builtin-open{font-size:0;padding:8px}.builtin-open .icon{width:18px;height:18px}}
 [data-tool="notes"] .add-widget{color:#ffc59f}
-#header-check{display:flex;flex-direction:column;align-items:center;gap:4px}
-#header-check #check{width:154px;height:43px;background:#382e56;font-size:14px;border-radius:24px;padding:0 7px;white-space:nowrap}
-#last-check{font-size:11px;font-weight:520;color:#c2bdd7;white-space:nowrap}
-@media(max-width:700px){
- #header-check #check{width:137px;height:39px;gap:6px;font-size:13px}
- #header-check #check .icon{width:16px;height:16px}
- .with-pages .tools{gap:4px}
-}
-@media(max-width:360px){
- #header-check #check{width:104px;padding:0 5px;font-size:12px}
- #header-check #check .icon{display:none}
- .with-pages .tools{gap:1px}
- .with-pages .brand{gap:7px}
- .with-pages .brand small{font-size:11px}
- #last-check{font-size:10px}
-}
-@media(max-width:320px){.with-pages .brand .art{width:34px;height:34px}}

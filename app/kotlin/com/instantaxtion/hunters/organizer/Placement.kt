@@ -56,10 +56,11 @@ internal fun OrganizerActivity.placement() {
     val existing = runCatching { HuntersWidget.ids(this, true).isNotEmpty() }.getOrNull()
     val active = existing == true && HuntersWidget.gridSource(this) == source
     val pinned = HomePins.pinned(this)
-    val pages = ((board.slots.size + 15) / 16).coerceAtLeast(1)
+    val content = board.pages(16)
+    val pages = content.size
     placementPage = placementPage.coerceIn(0, pages - 1)
     body.line("Use this layout", 23, TEXT, true, 6)
-    body.line("Add the full grid or tap an item below to pin a single shortcut. Your launcher controls placement.", 14, MUTED, top = 6)
+    body.line("One grid holds every page. Browse with the grid arrows, or tap an item below to pin just that shortcut.", 14, MUTED, top = 6)
     if (layout.drawer.slots != layout.home.slots || existing == true) {
         body.segment(listOf("Hunters drawer", "Home widget"), if (source == Surface.DRAWER) 0 else 1) {
             placementSource = if (it == 0) Surface.DRAWER else Surface.HOME
@@ -80,7 +81,7 @@ internal fun OrganizerActivity.placement() {
             place(label(title, 14, LILAC, true).apply { gravity = Gravity.CENTER }, 0, WRAP, 1f)
             if (pages > 1) place(next, dp(44))
         }
-        val used = (board.slots.size - placementPage * 16).coerceIn(1, 16)
+        val used = content[placementPage].size
         for (r in 0 until (used + 3) / 4) {
             row(9) {
                 gravity = Gravity.TOP
@@ -92,7 +93,7 @@ internal fun OrganizerActivity.placement() {
                         minimumHeight = dp(66)
                     }
                     place(cell, 0, WRAP, 1f)
-                    val tile = board.slots.getOrNull(placementPage * 16 + r * 4 + col) ?: continue
+                    val tile = content[placementPage].getOrNull(r * 4 + col) ?: continue
                     val title = tile.name ?: apps.getValue(tile.ids.single()).label
                     val placed = pinned?.contains(HomePins.id(source, tile)) == true
                     cell.icon(tile, 40)
