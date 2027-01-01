@@ -77,13 +77,16 @@ Hunters uses a violet stack with code brackets, Drift Player a blue wave and pla
 
 Open the repository root in Android Studio with JDK 21, Android SDK platform 35 and build tools 35.0.0. Sync the included Gradle wrapper and select the app module. The native organizer, Notes and quick-access widgets are in `app/kotlin`, the release checks are in `app/java`, and the catalog is in `app/assets`. Use a separate test device or emulator for debug builds because their certificate differs from the published APK. Keep the published app and its local backups installed.
 
-The first build needs network access for dependencies. The signing script rejects installation permissions and embedded APKs. For command-line builds use Linux, Bash, OpenSSL, unzip and curl. Set `ANDROID_HOME` to the SDK directory.
+The first build needs network access for dependencies. For command-line builds use Linux, Bash, Python 3, OpenSSL and curl. Set `ANDROID_HOME` to the SDK directory.
+
+Before signing, the release script checks the compiled package name, allows only Internet and usage stats permissions, and rejects nested archives and Android packages. It verifies the original signing certificate after signing. The publisher repeats these checks and verifies both download paths against the release checksum. A passing result does not indicate Google Play Protect approval. If a block occurs, keep protection enabled and use the [Play Protect appeal form](https://support.google.com/googleplay/android-developer/contact/protectappeals) for the affected APK.
 
 Keep the original `hunters.p12` and `signing.pass` together in a protected directory outside the repository. Set `HUNTERS_SIGNING_DIR` to that directory. Back up both files securely. Losing the key prevents compatible updates. For isolated development, run `./build.sh --dev` to create a separate local test key and build for a test device. Do not distribute test builds.
 
 ```sh
 ./gradlew :app:assembleDebug  # development APK for a test device
 ./gradlew :app:testDebugUnitTest  # Android 13 and 15 tests. Captures under app/build/notes-previews and app/build/organizer-previews
+python3 tests/test_verify_apk.py  # offline release guard tests against the checked-in downloads
 ./build.sh                    # signed output in build/Hunters-Everything-App.apk
 tests/updates.sh              # metadata and legacy client tests, requires Maven Central once
 tests/updates.sh live         # resolve and verify live APKs via public HTTPS

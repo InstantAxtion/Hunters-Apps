@@ -7,9 +7,10 @@ from pathlib import Path
 import re
 import subprocess
 
+from verify_apk import check_downloads, verify
+
 REPO = "InstantAxtion/Hunters-Apps"
 APK = "downloads/Hunters-Everything-App.apk"
-SIGNER = "f607f9fd2bac7f3c3083471b7eddd863da3c45c29cb32052ae9398c31b8db705"
 
 
 def output(*command):
@@ -31,16 +32,20 @@ def main():
     tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0"
     commit = output("git", "rev-parse", "HEAD")
     require(not output("git", "status", "--porcelain", "--untracked-files=no"), "Commit the release files first.")
-    require(output("gh", "api", f"repos/{REPO}/commits/main", "--jq", ".sha") == commit,
-            "Push the reviewed release commit to main first.")
     info = json.loads(Path("downloads/latest.json").read_text())
     tag, digest = info["tag"], info["sha256"]
     require(re.fullmatch(r"v\d+\.\d+\.\d+", tag), "Use a numeric release tag.")
+    # Verify the exact downloads again, even if the build script was not used.
+    try:
+        verify(Path(APK))
+        check_downloads(Path(APK), Path("downloads/Hunters-All-in-One-App.apk"), digest)
+    except ValueError as error:
+        raise SystemExit(str(error))
+    require(output("gh", "api", f"repos/{REPO}/commits/main", "--jq", ".sha") == commit,
+            "Push the reviewed release commit to main first.")
     previous = output("gh", "release", "view", "--repo", REPO, "--json", "tagName", "-q", ".tagName")
     require(tuple(map(int, tag[1:].split("."))) > tuple(map(int, previous[1:].split("."))),
             "The release version must increase.")
-    certs = output(tools / "apksigner", "verify", "--print-certs", APK)
-    require("Signer #1 certificate SHA-256 digest: " + SIGNER in certs, "Unexpected APK signer.")
     package = output(tools / "aapt", "dump", "badging", APK).splitlines()[0]
     require("name='com.instantaxtion.hunters'" in package and
             f"versionCode='{info['versionCode']}'" in package and f"versionName='{tag[1:]}'" in package,
