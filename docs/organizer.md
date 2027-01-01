@@ -6,8 +6,8 @@ Android lets Hunters find launchable apps, provide widgets and request pinned sh
 
 ## Install or update
 
-- **Already have Hunters?** Tap **Check updates** on the Apps page or **Check now** in an older release, then **Update app** next to **Hunters Everything App**. Approve Android's update prompt. The separate Built-in apps tab is included in version 1.5.0.
-- **First installation?** [Download the signed Android APK](https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.6.2/downloads/Hunters-Everything-App.apk) and open it from Downloads. If Android asks, allow your browser or file manager to install apps from this source. Return to the installer and tap **Install**. You can turn off that permission afterward. A GitHub account is unnecessary.
+- **Already have Hunters?** Tap **Check updates** or **Check now** and look for **Hunters Everything App**. Starting in 1.7.0, **Update app** lets you choose the GitHub download in your browser.
+- **First installation?** [Download the signed Android APK](https://github.com/InstantAxtion/Hunters-Apps/raw/refs/tags/v1.7.0/downloads/Hunters-Everything-App.apk) and review Android’s prompt. No GitHub account is needed. If Play Protect blocks an app, stop and keep protection on.
 - Keep your existing data. If Android rejects an update, check the version and signing certificate before proceeding. Uninstalling Hunters or clearing its storage erases local layouts and private copies of screenshots.
 
 Hunters targets Android 15 and supports Android 8.0 and newer with an up-to-date Android System WebView. Widget placement and available space depend on your launcher. The organizer runs on demand, works offline and needs no root, computer, ADB or Samsung account.
@@ -82,7 +82,7 @@ For visual reference, take screenshots of your One UI pages, open folders, dock 
 
 ## Testing
 
-**Version 1.6.2 passed 38 of 38 automated Android tests.** These include 24 organizer tests, six Notes tests and eight quick-access tests. Android lint reported zero errors and 15 warnings. Android 8 ignores the request to hide legacy widgets in the system picker. The Notes tests verified private storage in the no-backup directory, reopening, rotation, searching, autosave and confirmed deletion. The widget tests checked both launch targets, launcher shortcut requests, icon sizing at six widget dimensions, refresh after an upgrade, duplicate detection and handling of unsupported launchers without requesting a widget.
+**Version 1.7.0 passed 40 of 40 automated Android tests.** These include 24 organizer tests, six Notes tests, eight quick-access tests and two browser download tests. Android lint reported zero errors and 14 warnings. The browser tests check old APK cache removal, blocked Timer and vault downloads, and explicit web links on simulated Android 13 and 15. They cannot check Google Play Protect’s verdict. Android 8 ignores the request to hide legacy widgets in the system picker. The Notes tests verified private storage in the no-backup directory, reopening, rotation, searching, autosave and confirmed deletion. The widget tests checked both launch targets, launcher shortcut requests, icon sizing at six widget dimensions, refresh after an upgrade, duplicate detection and handling of unsupported launchers without requesting a widget.
 
 A test with 216 sample entries produced 13 color-coded folders and 47 individual icons. The four 4 × 4 grid pages had no gaps or duplicate apps. Undo restored the starting layout after reopening the database. Another test checked the installed package IDs and both private tools.
 

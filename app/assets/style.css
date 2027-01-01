@@ -259,3 +259,5 @@ footer{position:sticky;bottom:0;z-index:5;background:#191929}
 }
 @media(max-width:359px){.builtin-open{font-size:0;padding:8px}.builtin-open .icon{width:18px;height:18px}}
 [data-tool="notes"] .home-actions{color:#ffc59f}
+dialog [data-download],dialog .cancel{width:100%;min-height:46px;margin-top:12px}
+dialog .cancel{color:var(--muted)}

@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -81,9 +80,8 @@ public final class MainActivity extends Activity {
     private final class Bridge {
         @JavascriptInterface public String state() { return library.snapshot; }
         @JavascriptInterface public void select(String id) { library.select(App.find(id), MainActivity.this); }
-        @JavascriptInterface public void update(String id) {
-            App target = "all".equals(id) ? null : App.find(id);
-            library.io.execute(() -> library.update(target));
+        @JavascriptInterface public void download(String id) {
+            library.download(App.find(id), MainActivity.this);
         }
         @JavascriptInterface public boolean builtInPage() { return builtInPage; }
         @JavascriptInterface public void pageChanged(boolean internal) { builtInPage = internal; }
@@ -117,25 +115,16 @@ public final class MainActivity extends Activity {
 
     void message(String text) { js("showMessage(" + JSONObject.quote(text) + ")"); }
 
-    void requestInstall() {
+    void browse(String url) {
         runOnUiThread(() -> {
+            if (library.foreground != this || isFinishing() || isDestroyed()) return;
             try {
-                startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + getPackageName())), 42);
-            } catch (RuntimeException e) {
-                message("Couldn’t open Android’s install settings.");
-                library.io.execute(() -> library.installPermission(false));
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        .addCategory(Intent.CATEGORY_BROWSABLE));
+            } catch (RuntimeException unavailable) {
+                message("Couldn’t open the GitHub download. Check your browser.");
             }
         });
-    }
-
-    @Override protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        if (request == 42) {
-            boolean granted = getPackageManager().canRequestPackageInstalls();
-            if (!granted) message("Allow Hunters Everything App to install apps in Settings.");
-            library.io.execute(() -> library.installPermission(granted));
-        }
     }
 
     void open(String label, String packageName) {
@@ -149,7 +138,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         library.foreground = this;
-        // A check or installer result may have arrived while this WebView was paused.
+        // The installed versions may have changed while this WebView was paused.
         js("window.refresh && refresh()");
         library.io.execute(library::resume);
     }

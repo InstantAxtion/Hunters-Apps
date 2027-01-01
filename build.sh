@@ -11,10 +11,16 @@ umask 077
 mkdir -p build/cache
 work=$(mktemp -d "$PWD/build/compile.XXXXXX")
 ./gradlew :app:assembleRelease --console=plain
-for apk in app/build/offlineAssets/downloads/{DriftPlayer,WIMPD}.apk; do
-    "$tools/apksigner" verify "$apk"
-done
 "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$work/aligned.apk"
+
+# Refuse to sign a build that reintroduces installation privileges or APK payloads.
+"$tools/aapt" dump permissions "$work/aligned.apk" > "$work/permissions"
+unzip -Z1 "$work/aligned.apk" > "$work/entries"
+if grep -Eq 'INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION' "$work/permissions" ||
+    grep -Eiq '\.apk$' "$work/entries"; then
+    echo "Unexpected package installer permission or embedded APK" >&2
+    exit 1
+fi
 
 if [[ ! -f "$keys/hunters.p12" ]]; then
     if [[ -e "$keys/signing.pass" || ${1:-} != --dev ]]; then

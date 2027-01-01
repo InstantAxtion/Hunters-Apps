@@ -6,7 +6,9 @@
 
 [Apps](docs/apps-page.png) · [Built-in apps](docs/builtins.png) · [Notes](docs/notes.png)
 
-Install the APK on Android 8 or later with an up-to-date Android System WebView. Open Hunters Everything App, choose an app and tap **Download**. Android may ask you to allow installations from Hunters Everything App. Return to the app and confirm the installation. Drift Player and WIMPD are bundled for offline installation.
+Download the signed APK on Android 8 or later with an up-to-date Android System WebView. No GitHub account is needed. Open the file from Downloads and review Android’s prompt. **If Play Protect blocks an app, stop and leave protection on.** Keep your existing installation and data.
+
+Starting with 1.7.0, Hunters has no package installation permission, installer queue or bundled APKs. You choose each GitHub download and your browser handles the file. Android handles installation. Hunters does not inspect the downloaded file. Verify the source and review any Android warnings before proceeding.
 
 ## Built-in apps
 
@@ -41,37 +43,31 @@ Samsung One UI has no supported interface that lets Hunters verify restoration o
 | Drift Player | An external video player for Stremio with picture-in-picture and saved playback progress. Only the timer-free edition is available to download. | `DriftPlayer.apk` |
 | Drift Player Timer | Stremio video playback with a repeating timer and check-ins. Updates only for an existing signed installation. | `Drift.apk` |
 | WIMPD | Track recurring bills and receive reminders before payments are due. | `WIMPD.apk` |
-| Hunters Everything App | Browse the library, install apps and check for updates. | `Hunters-Everything-App.apk` |
+| Hunters Everything App | Browse apps and check for updates. | `Hunters-Everything-App.apk` |
 
 New installs always get the timer-free **Drift Player**. Hunters only checks for [Drift Player Timer updates](docs/timer-updates.png) when the signed timer edition is installed. If both are installed, [each has its own update](docs/both.png). If only the timer edition is installed, its entry replaces Drift Player. Removing it removes its update from Hunters. The timer APK is never bundled.
 
-Account Security is hidden until a manual check downloads and verifies a signed `Hunters-Account-Security-System-Android.apk` from a stable release. The catalog uses an explicit list of packages. Games and unrelated repositories are excluded. Adding another app requires a catalog change.
+Account Security is hidden until a manual check finds a new uploaded `Hunters-Account-Security-System-Android.apk` from a stable release. The catalog uses an explicit list of packages. Games and unrelated repositories are excluded. Adding another app requires a catalog change.
 
-Swipe left or right on the featured banner to switch apps, or tap its arrows. The banner and catalog cards show each app’s supported platforms. Search by platform name to filter the catalog. Hunters installs Android APKs only. Platform labels are maintained in `app/assets/app.js` as other editions become available.
+Swipe left or right on the featured banner to switch apps, or tap its arrows. The banner and catalog cards show each app’s supported platforms. Search by platform name to filter the catalog. Downloads are for Android. Platform labels are maintained in `app/assets/app.js` as other editions become available.
 
 ## Manual updates
 
-Open **Apps** and tap **Check updates** just above the bottom tabs. The button stays visible as you scroll. The header shows your installed Hunters version. Hunters checks public releases for itself and the supported apps, up to three repositories at a time. Checks are manual and require no GitHub account. On earlier releases, tap **Check now** on the home screen or the old Updates tab.
+Tap **Check updates** above the bottom tabs on **Apps**. Hunters reads public release metadata for itself and the supported apps. Checks are manual. The latest checked versions are saved locally. On earlier releases the button may say **Check now**.
 
-- [When updates are available](docs/updates.png), the banner names the apps. Each affected row moves to the top and shows the installed and new versions. Tap **Update app** on that row to install just that update.
-- With multiple updates, tap **Update all apps** to install them one at a time. Confirm each Android prompt. Cancel to stop the queue. Hunters updates itself last and skips uninstalled apps.
-- If nothing changes, the app list stays in place. **Up to date** shows when you last checked. **Check incomplete** means a check failed. Look for details on the affected app.
+- Updates move to the top with both versions shown. Tap **Update app** or **Review updates**, then choose the app to open the GitHub download. **Cancel** dismisses the dialog without opening a link.
+- For a first download, tap **Download** and confirm your choice. Hunters never queues or installs other apps. Notes and App Organizer still work offline.
+- Return to Hunters to see the versions Android reports. **Check incomplete** means a check failed. See the affected row for details. Successful checks leave the app list in place if nothing changed.
 
-Installed apps follow the updates, with other downloads last. Name and size sorting apply within each group.
+Hunters compares dotted Android version names with stable release tags. For example, 2.22 and 2.22.0 are equivalent. For Hunters it also reads the public file `downloads/latest.json` to check for a newer version if the GitHub release redirect is stale. On upgrade, Hunters removes the previous private APK cache and cancels its old scheduled job. Older clients still use Android version codes and verify downloads against the published signature and checksum where available.
 
-Hunters compares the installed Android version code with verified APKs on the device. The bundled releases are Drift Player 2.17 and WIMPD 1.3.4. An older installation can show an update immediately, even offline. A manual check revalidates tagged downloads, verifies changed APKs and shows the results together. Hunters cancels its old scheduled job on upgrade.
-
-Hunters also checks a small public file, `downloads/latest.json`, for a higher release code in case GitHub returns an older list. A newer build must match the declared SHA-256, package and installed signing key. If a new release has just been published, GitHub may briefly serve an older copy. Check again in a few minutes.
-
-If GitHub denies or limits API requests, version 1.0.8 and newer stop using the API for that check and try the public stable APK paths for Hunters, Drift Player and WIMPD. Android package and signing checks still apply. Account Security always requires verified release metadata. If an earlier version cannot check for updates, use the Android download link above to install the new version over it.
-
-An update must have the expected package ID, a compatible signing certificate and a higher Android version code. Never uninstall an app just to work around a failed update. This could erase local data. Existing vault users should back up their data and follow the [vault migration instructions](https://github.com/InstantAxtion/Account-information-saver) before switching signing keys.
+Never uninstall an app to work around a failed update. This could erase local data. Existing vault users should back up their data and follow the [vault migration instructions](https://github.com/InstantAxtion/Account-information-saver) before switching signing keys.
 
 ## Publish compatible updates
 
-Use a stable GitHub release with the exact APK name above, a GitHub SHA-256 asset digest, and a higher Android version code. Drafts and prereleases are skipped. Hunters Everything App checks the newest published stable release among the 20 most recent releases for each repository. It also understands the Drift repository’s commit links to `DriftPlayer.apk` and `Drift.apk` and WIMPD’s tagged links to `downloads/WIMPD.apk`. Where there is no matching asset or supported release link, it checks the original download branches (Drift Player’s `downloads`, WIMPD’s `main` and Hunters Everything App `main`). Only publish stable APKs at those paths.
+Increase the Android version code and numeric version name together. Publish a stable GitHub release tagged with `v` and that version. Keep the download paths publicly readable and synchronized with the latest stable release. Hunters uses its tagged APK, Drift uses the `downloads` branch and WIMPD uses `main`. The browser destinations come from a fixed list of repositories and paths in the app.
 
-Both Drift editions and WIMPD have pinned signing certificates. Hunters Everything App checks its own installed signer. For the vault, use a fresh private signing key following that project's instructions. Only a new stable release asset after the key retirement is eligible. Its first install trusts the public GitHub release and its checksum. Check the new signer independently before installing. Subsequent updates must match the installed signer. Keep releases and APK download paths publicly readable. Never commit signing material.
+Hunters checks the installed signing certificates of Drift and WIMPD before offering updates. Android verifies signing compatibility during installation. Account Security requires a stable release after the signing key retirement with the expected asset name and GitHub SHA-256 digest. Use a fresh signing key and verify it independently before installation. Never commit signing material.
 
 ## Launcher artwork
 
@@ -79,9 +75,9 @@ Hunters uses a violet stack with code brackets, Drift Player a blue wave and pla
 
 ## Build and test
 
-Open the repository root in Android Studio with JDK 21, Android SDK platform 35 and build tools 35.0.0. Sync the included Gradle wrapper and select the app module. The native organizer, Notes and quick-access widgets are in `app/kotlin`, the installer and update engine are in `app/java`, and the catalog is in `app/assets`. Use a separate test device or emulator for debug builds because their certificate differs from the published APK. Keep the published app and its local backups installed.
+Open the repository root in Android Studio with JDK 21, Android SDK platform 35 and build tools 35.0.0. Sync the included Gradle wrapper and select the app module. The native organizer, Notes and quick-access widgets are in `app/kotlin`, the release checks are in `app/java`, and the catalog is in `app/assets`. Use a separate test device or emulator for debug builds because their certificate differs from the published APK. Keep the published app and its local backups installed.
 
-The first build needs network access for dependencies and two pinned public APKs. Gradle checks their SHA-256 and caches them in `build/cache`. The release script also verifies their signatures. For command-line builds use Linux, Bash, OpenSSL and curl. Set `ANDROID_HOME` to the SDK directory.
+The first build needs network access for dependencies. The signing script rejects installation permissions and embedded APKs. For command-line builds use Linux, Bash, OpenSSL, unzip and curl. Set `ANDROID_HOME` to the SDK directory.
 
 Keep the original `hunters.p12` and `signing.pass` together in a protected directory outside the repository. Set `HUNTERS_SIGNING_DIR` to that directory. Back up both files securely. Losing the key prevents compatible updates. For isolated development, run `./build.sh --dev` to create a separate local test key and build for a test device. Do not distribute test builds.
 
@@ -89,7 +85,7 @@ Keep the original `hunters.p12` and `signing.pass` together in a protected direc
 ./gradlew :app:assembleDebug  # development APK for a test device
 ./gradlew :app:testDebugUnitTest  # Android 13 and 15 tests. Captures under app/build/notes-previews and app/build/organizer-previews
 ./build.sh                    # signed output in build/Hunters-Everything-App.apk
-tests/updates.sh              # release selection and install queue tests, requires Maven Central once
+tests/updates.sh              # metadata and legacy client tests, requires Maven Central once
 tests/updates.sh live         # resolve and verify live APKs via public HTTPS
 tests/updates.sh verify-release  # compare public fallback files and the published APK
 python3 tests/ui.py           # Python Playwright and /usr/bin/chromium

@@ -10,7 +10,7 @@ const catalog = {
     name: 'Drift Player', category: 'Media', platforms: ['android'],
     summary: 'An external video player for Stremio.',
     feature: 'Watch movies and shows from Stremio in full screen or picture-in-picture.',
-    file: 'DriftPlayer.apk', version: '2.17', size: 5299695
+    file: 'https://github.com/InstantAxtion/Drift/raw/refs/heads/downloads/DriftPlayer.apk', version: '2.22', size: 5320175
   },
   timer: {
     name: 'Drift Player Timer', category: 'Media', platforms: ['android'],
@@ -21,13 +21,13 @@ const catalog = {
     name: 'WIMPD', category: 'Finance', platforms: ['android'],
     summary: 'Track bills and get reminders before they’re due.',
     feature: 'See what’s due this month and mark bills paid, even offline.',
-    file: 'WIMPD.apk', version: '1.3.4', size: 357632
+    file: 'https://github.com/InstantAxtion/WIMPD/raw/refs/heads/main/downloads/WIMPD.apk', version: '1.3.7', size: 361728
   },
   vault: {
     name: 'Account Security', category: 'Security', platforms: ['android', 'windows'],
     summary: 'Store passwords in an encrypted vault and sync accounts across devices.'
   },
-  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'Hunters-Everything-App.apk', version: '1.6.2', summary: 'Browse, install and update your apps in one place.' }
+  hunters: { name: 'Hunters Everything App', category: 'App library', platforms: ['android'], file: 'downloads/Hunters-Everything-App.apk', version: '1.7.0', summary: 'Browse apps and check for new releases.' }
 };
 const phone = window.Hunters;
 const dialog = $('dialog');
@@ -80,6 +80,7 @@ function versions(item) {
 function meta(item) {
   if (item.update) return `<span class="meta">${versions(item)}</span>`;
   if (!item.version) return '<span class="meta">No release yet</span>';
+  if (phone) return `<span class="meta">v${escapeText(item.version)}</span>`;
   const size = item.size >= 1000000 ? (item.size / 1000000).toFixed(1) + ' MB' : Math.ceil(item.size / 1000) + ' KB';
   return `<span class="meta">v${escapeText(item.version)}${item.size ? '<b></b>' + size : ''}</span>`;
 }
@@ -90,7 +91,7 @@ function action(id, primary = false) {
   if (!a.version && !a.installed) return `<button class="waiting" data-waiting="${id}">${icon('clock')}Pending</button>`;
   const [symbol,label] = a.update ? ['refresh','Update'] : a.installed ? ['open','Open'] : ['download','Download'];
   const text = a.update ? 'Update app' : label;
-  const disabled = state.installing || state.checking ? ' disabled' : '';
+  const disabled = state.checking ? ' disabled' : '';
   return `<button${disabled} class="${primary ? 'primary' : 'secondary'}" data-app="${id}" aria-label="${label} ${a.name}">${icon(symbol)}${text}</button>`;
 }
 function availability(a) {
@@ -135,21 +136,17 @@ function drawUpdates() {
   const ids = catalogIds();
   const updates = ids.filter(id => app(id).update);
   const count = updates.length;
-  const busy = !!state.installing;
   const incomplete = ids.some(id => app(id).issue);
   const one = count === 1;
   const banner = $('#updates');
   banner.classList.toggle('available', count > 0);
-  banner.hidden = !!phone && !busy && !incomplete && !count;
+  banner.hidden = !!phone && !incomplete && !count;
   hero.hidden = count > 0;
   if (hero.hidden) resetDrag();
   let title = 'App updates', detail = checkedTime();
   if (!phone) {
     title = 'Get Hunters';
     detail = 'For Android';
-  } else if (busy) {
-    title = state.total > 1 ? 'Updating ' + state.position + ' of ' + state.total : 'Installing app';
-    detail = app(state.installing).name + ' · Confirm in Android';
   } else if (count) {
     title = one ? '1 update available' : count + ' updates available';
     detail = updates.map(id => app(id).name).join(' · ');
@@ -161,20 +158,19 @@ function drawUpdates() {
   }
   setText($('#update-title'), title);
   setText($('#update-detail'), detail);
-  apply.hidden = !count || busy;
-  if (count && !busy) {
-    apply.dataset.update = one ? updates[0] : 'all';
-    setText(apply.querySelector('span'), one ? 'Update app' : 'Update all apps');
-    apply.setAttribute('aria-label', one ? 'Update ' + app(updates[0]).name : 'Update all apps');
+  apply.hidden = !count;
+  if (count) {
+    setText(apply.querySelector('span'), one ? 'Update app' : 'Review updates');
+    apply.setAttribute('aria-label', one ? 'Update ' + app(updates[0]).name : 'Review updates');
   }
   setText($('#check-status'), title);
-  setText($('#check-time'), busy || incomplete && !count ? detail : checkedTime());
-  check.disabled = !!state.checking || busy;
+  setText($('#check-time'), incomplete && !count ? detail : checkedTime());
+  check.disabled = !!state.checking;
   check.setAttribute('aria-busy', String(!!state.checking));
   setText(check.querySelector('span'), state.checking ? 'Checking…' : 'Check updates');
-  apply.disabled = !!state.checking || busy;
+  apply.disabled = !!state.checking;
   for (const button of document.querySelectorAll('article [data-app], #featured [data-app]')) {
-    button.disabled = !!state.checking || busy;
+    button.disabled = !!state.checking;
   }
 }
 function render() {
@@ -185,6 +181,13 @@ function render() {
 function showDialog(title, body) {
   dialog.innerHTML = `<div class="line"><h2 id="dialog-title">${title}</h2><button class="close" aria-label="Close">${icon('close')}</button></div>${body}`;
   if (!dialog.open) dialog.showModal();
+}
+function review(ids) {
+  const title = ids.length > 1 ? 'Review updates' : 'Download ' + app(ids[0]).name + '?';
+  showDialog(title, '<p>Choose an app to open its GitHub download in your browser. Android handles installation.</p>' +
+    '<p>If Play Protect blocks a download, stop and leave protection on.</p>' +
+    ids.map(id => `<button class="primary" data-theme="${theme(id)}" data-download="${id}">${icon('download')}${app(id).name}</button>`).join('') +
+    '<button class="cancel">Cancel</button>');
 }
 function showMessage(t) {
   clearTimeout(messageTimer);
@@ -330,33 +333,33 @@ document.addEventListener('click', e => {
   if (!b) return;
   if (b.id === 'home') { showPage(false); window.scrollTo(0,0); }
   if (b.id === 'clear') { search.value=''; drawCards(); search.focus(); }
-  if (b.classList.contains('close')) dialog.close();
+  if (b.matches('.close,.cancel')) dialog.close();
   if (b.hasAttribute('data-waiting')) {
     const item = app(b.dataset.waiting);
     showDialog(item.name, item.issue ? '<p>'+escapeText(item.issue)+'</p>' :
       '<p>There’s no signed APK available yet. The download will appear after the next check finds a signed release.</p>');
   }
-  if (state.installing || state.checking) return;
+  if (state.checking) return;
   if (b.id === 'check' && phone) {
     state.checking = true;
     drawUpdates();
     phone.check();
     return;
   }
+  if (b.dataset.download) {
+    dialog.close();
+    phone.download(b.dataset.download);
+    return;
+  }
   if (b === apply) {
-    phone.update(b.dataset.update);
+    review(catalogIds().filter(id => app(id).update));
     return;
   }
   if (b.dataset.app) {
     const id = b.dataset.app;
-    if (phone && app(id).update) phone.update(id);
-    else if (phone) phone.select(id);
-    else {
-      const link = document.createElement('a');
-      link.href = 'downloads/' + app(id).file;
-      link.download = app(id).file;
-      link.click();
-    }
+    if (phone && app(id).installed && !app(id).update) phone.select(id);
+    else if (phone) review([id]);
+    else window.location.assign(app(id).file);
   }
 });
 render();

@@ -19,9 +19,11 @@ server = serve.ThreadingHTTPServer(("127.0.0.1", 0), serve.Catalog)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f"http://127.0.0.1:{server.server_port}/"
 with ZipFile(serve.APK) as apk:
-    assert {name for name in apk.namelist() if name.endswith(".apk")} == {
-        "assets/downloads/DriftPlayer.apk", "assets/downloads/WIMPD.apk"
-    }
+    assert not any(name.lower().endswith(".apk") for name in apk.namelist())
+    for name in apk.namelist():
+        if name.endswith('.dex'):
+            dex = apk.read(name)
+            assert b'PackageInstaller' not in dex and b'MANAGE_UNKNOWN_APP_SOURCES' not in dex
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path="/usr/bin/chromium")
     errors = []
@@ -67,24 +69,27 @@ with sync_playwright() as p:
         assert page.locator("article").count() == 0
         page.get_by_text("Clear search").click()
         if width == 390:
-            for name in ("Drift Player", "WIMPD", "Hunters Everything App"):
-                with page.expect_download() as download:
+            page.route("https://github.com/**", lambda r: r.fulfill(
+                headers={"Content-Disposition":"attachment"}, body="test"))
+            for name, target in (("Drift Player","Drift/raw/refs/heads/downloads/DriftPlayer.apk"),
+                                 ("WIMPD","WIMPD/raw/refs/heads/main/downloads/WIMPD.apk"),
+                                 ("Hunters Everything App", None)):
+                with page.expect_download(timeout=5000) as download:
                     page.get_by_role("button", name=f"Download {name}").first.click()
-                data = download.value.path().read_bytes()
-                filename = download.value.suggested_filename
-                if name == "Hunters Everything App":
-                    assert filename == "Hunters-Everything-App.apk"
-                with ZipFile(serve.APK) as z:
-                    target = serve.APK.read_bytes() if name == "Hunters Everything App" else z.read(f"assets/downloads/{filename}")
-                assert data == target
-                print("Verified download", filename, hashlib.sha256(data).hexdigest())
+                if target:
+                    assert download.value.url == "https://github.com/InstantAxtion/" + target
+                else:
+                    assert download.value.suggested_filename == "Hunters-Everything-App.apk"
+                    data = download.value.path().read_bytes()
+                    assert data == serve.APK.read_bytes()
+                    print("Verified download", hashlib.sha256(data).hexdigest())
         page.close()
     page = browser.new_page(viewport={"width": 390, "height": 840})
     page.set_default_timeout(3500)
     page.on("pageerror", lambda err: errors.append(err))
     page.add_init_script("""window.checks = 0;
     window.model = {apps: {
-        hunters:{installed:'1.6.2'}, player:{installed:'2.16',version:'2.16'},
+        hunters:{installed:'1.7.0'}, player:{installed:'2.16',version:'2.16'},
         vault:{installed:'1.0.0',downloadable:false}
     }};
     window.Hunters = {
@@ -95,7 +100,7 @@ with sync_playwright() as p:
         addIcon: key => window.iconPin=key,
         pageChanged: internal => window.onBuiltins=internal,
         builtInPage: () => !!window.onBuiltins,
-        update: id => window.updated=id,
+        download: id => window.updated=id,
         check: () => { window.checks++; model.checking=true; refresh(); }
     }""")
     page.goto(url)
@@ -153,7 +158,7 @@ with sync_playwright() as p:
     assert nav.get_by_role("button").count() == 2
     assert check.inner_text() == "Check updates" and page.locator("#check-bar #check").is_visible()
     assert page.locator("header #check, #settings, #direct").count() == 0
-    assert page.locator("#installed-version").inner_text() == "v1.6.2"
+    assert page.locator("#installed-version").inner_text() == "v1.7.0"
     assert page.locator("#updates").is_hidden()
     assert title.inner_text() == "App updates"
     assert page.evaluate("checks") == 0
@@ -195,6 +200,12 @@ with sync_playwright() as p:
     assert cards.all_inner_texts() == [manager, "Drift Player", "WIMPD"]
     assert "v1.1.3 → v1.2.0" in page.locator("article").first.inner_text()
     apply.click()
+    assert page.evaluate("window.updated") is None
+    assert "Play Protect" in page.locator('dialog').inner_text()
+    page.locator('dialog .cancel').click()
+    assert page.evaluate("window.updated") is None
+    apply.click()
+    page.locator('[data-download=hunters]').click()
     assert page.evaluate("updated") == "hunters"
     page.evaluate("""model.apps.bills={installed:'1.3.0',version:'1.3.3',update:true};
         model.apps.vault={downloadable:true,version:'1.1.99',size:8650000}; refresh()""")
@@ -207,11 +218,12 @@ with sync_playwright() as p:
     assert page.locator("#hero").is_hidden()
     assert page.locator(".upgrade small").all_inner_texts() == ["Update available"] * 2
     assert page.locator(".upgrade button").all_inner_texts() == ["Update app"] * 2
-    assert apply.inner_text() == "Update all apps"
+    assert apply.inner_text() == "Review updates"
     assert page.locator("article .platform").all_inner_texts() == ["Android"] * 4 + ["Windows"]
     assert "8+" not in page.locator("body").inner_text()
     page.get_by_label("Download Account Security").click()
-    assert page.evaluate("selected") == "vault"
+    page.locator('[data-download=vault]').click()
+    assert page.evaluate("updated") == "vault"
     search.fill("windows")
     assert cards.all_inner_texts() == ["Account Security"]
     assert title.inner_text() == "2 updates available"
@@ -226,15 +238,14 @@ with sync_playwright() as p:
         assert cards.all_inner_texts()[2:] == ["Drift Player", "Account Security"]
     for name, key in (("WIMPD", "bills"), (manager, "hunters")):
         page.get_by_role("button", name="Update " + name, exact=True).click()
+        page.locator(f'[data-download={key}]').click()
         assert page.evaluate("updated") == key
     apply.click()
-    assert page.evaluate("updated") == "all"
-    page.evaluate("Object.assign(model,{installing:'bills',position:1,total:2}); refresh()")
-    assert "Updating 1 of 2" == title.inner_text()
-    assert "WIMPD" in page.locator("#update-detail").inner_text()
-    assert check.is_visible() and check.is_disabled() and apply.is_hidden()
-    assert page.locator("article button:enabled").count() == 0
-    page.evaluate("""delete model.installing; model.apps.player={};
+    assert page.locator("dialog [data-download]").count() == 2
+    page.locator("[data-download=bills]").click()
+    assert page.evaluate("updated") == "bills"
+    assert check.is_enabled() and apply.is_visible()
+    page.evaluate("""model.apps.player={};
         model.apps.hunters={installed:'1.2.0'}; model.apps.bills={installed:'1.3.3'};
         model.apps.vault={version:'1.1', installed:'1.0', downloadable:true, update:true}; refresh()""")
     assert cards.all_inner_texts() == ["Account Security", "WIMPD", "Drift Player"]
@@ -258,13 +269,15 @@ with sync_playwright() as p:
     assert title.inner_text() == "1 update available"
     assert "v2.16 → v2.17" in page.locator("article").first.inner_text()
     apply.click()
+    page.locator('[data-download=timer]').click()
     assert page.evaluate("updated") == "timer"
     page.evaluate("""model.apps.player={installed:'2.16',version:'2.17',update:true};refresh()""")
     assert cards.all_inner_texts() == ["Drift Player", "Drift Player Timer", "WIMPD"]
     for name, key in (("Drift Player", "player"), ("Drift Player Timer", "timer")):
         page.locator("article").get_by_label("Update " + name, exact=True).click()
+        page.locator(f'[data-download={key}]').click()
         assert page.evaluate("updated") == key
-    assert apply.inner_text() == "Update all apps"
+    assert apply.inner_text() == "Review updates"
     page.evaluate("delete model.apps.timer;refresh()")
     assert page.locator("[data-app=timer]").count() == 0
     page.evaluate("""model.apps.player={installed:'2.15',version:'2.16',update:true};
@@ -289,6 +302,7 @@ with sync_playwright() as p:
     page.evaluate("model.apps.bills={installed:'1.3.3'}; refresh()")
     assert title.inner_text() == "1 update available"
     apply.click()
+    page.locator('[data-download=player]').click()
     assert page.evaluate("updated") == "player"
     page.evaluate("model.apps.player={installed:'2.16',issue:'Check failed.'}; refresh()")
     assert title.inner_text() == "Check incomplete"
